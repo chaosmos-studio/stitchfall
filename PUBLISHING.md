@@ -95,8 +95,17 @@ Play Console, and the OAuth consent screen on `chaosmos-stitchfall` (step 6 unde
 - [ ] The Supporter and Complete pack descriptions below, updated with `play_product.py` once 1.3.0 is out
 - [ ] The "No ads" lines of the listing below (short description and a bullet) entered in Play Console's main store
   listing once 1.3.0 is out. Stitchfall has no `store/store.json`, so `play_store.py listing` cannot send them
-- [ ] 12 testers opted in for 14 days (write the date): ____
-- [ ] Applied for production (2.9)
+- [x] 12 testers opted in for 14 days: Play Console showed all three requirements met on 10 Dec 2026
+- [x] Applied for production (2.9): 10 Dec 2026, 15:54 IST. Answers given:
+  - Recruiting: I posted on Reddit in Android closed testing groups, asking people to join my testers Google group, opt in and play a few rooms on different days, and I tested their games back. I also shared the link on my studio site. I did not use any paid testing service.
+  - How easy: Neither difficult or easy.
+  - Engagement: Testers ran, jumped and turned the rooms across the first chapters. One tester cleared 34 rooms in one sitting, and another came back 10 times. Most played short sessions of a few minutes, which is close to how I expect real players to play a quick platformer.
+  - Feedback: I read testers' messages on Reddit and Play, and checked analytics to see which rooms made people stop. I also played on my own phones. From this I made the room bigger on screen, made the first room teach one move at a time, made controls clearer, and made skipping a room free.
+  - Audience: People 13 and above who like short, clever platformers and puzzle games, players who enjoy a little trick in every level, and anyone who wants a few calm but tricky minutes on their phone, with no ads and offline play.
+  - Stands out: You turn the whole room by a quarter turn, so a wall becomes the floor. The world is sewn from cloth, thread and buttons, every room plays one trick with a fair tell, and there are no ads. The game is also open source, so anyone can read how it is made.
+  - First-year installs: 0 - 10K.
+  - Changes: In 15 updates I made the room fill more of the screen, made the first room teach run, jump and turn one by one, added a Practice run, made Home and Settings simpler, gave every chapter its own painted world, and removed all ads so skipping a room is free.
+  - Ready: My tests replay a route through every room to prove it can be cleared. Testers played on their own phones for more than four weeks, and I tested every update on my own Android phones before release. The current build is with testers since 27 November.
 - [ ] Live on Play (2.10)
 
 ## App content: the owner's answers
