@@ -79,7 +79,7 @@ const SHOP_LINES: Dictionary[String, String] = {
 const WARDROBE_MARGIN: float = 16.0
 const WARDROBE_CLOTH_SCALE: float = 0.6
 const WARDROBE_CLOTH_EDGE: int = 190
-const WARDROBE_INSET: Vector2 = Vector2(80, 62)
+const WARDROBE_INSET: Vector2 = Vector2(92, 76)
 const WARDROBE_GAP: float = 24.0
 # The kinds' column and the dancer's column, as shares of the cloth's inside, and their narrowest and widest.
 const WARDROBE_KINDS: Vector3 = Vector3(0.18, 290.0, 400.0)
@@ -95,8 +95,8 @@ const WARDROBE_PACK: float = 190.0
 # The Levels page's five room patches, from this x, one every step, and how far a sideways swipe must travel to
 # turn the page.
 const LEVEL_TILES_X: float = 222.0
-const LEVEL_TILES_Y: float = 296.0
-const LEVEL_TILE_HEIGHT: float = 360.0
+const LEVEL_TILES_Y: float = 322.0
+const LEVEL_TILE_HEIGHT: float = 400.0
 const LEVEL_TILE_STEP: float = 302.0
 const LEVEL_SWIPE: float = 110.0
 # Settings' two columns of rows.
@@ -113,12 +113,17 @@ const HOME_MENU_LARGEST: float = 1.25
 const HOME_MARGIN: float = 24.0
 # Where the dancing runner stands across Home, as a share of the width.
 const HOME_HERO_X: float = 0.735
+# How large the runner dances on the clear card.
+const CLEAR_HERO: float = 0.78
+# The pause page: its cloth, which keeps this far outside the column of cards on it, and that column.
+const PAUSE_EDGE: Vector2 = Vector2(104, 92)
+const PAUSE_X: float = 640.0
+const PAUSE_WIDE: float = 640.0
 
 var root: Control
 var meter: ButtonMeter
 var pause_button: StitchedButton
-var hint_back: Panel
-var hint_title: Label
+var intro_name: Label
 var panel: ColorRect
 var fabric: TextureRect
 var home_page: Control
@@ -226,6 +231,8 @@ var settings_page: Control
 var pause_page: Control
 var hero: AnimatedSprite2D
 var pause_heading: Label
+var pause_room: Label
+var pause_cloth: NinePatchRect
 var pause_body: Label
 var resume_button: StitchedButton
 var restart_button: StitchedButton
@@ -271,18 +278,19 @@ func _ready() -> void:
 	# The chapter and room you are in, small and steady at the top, above a screen room's ceiling.
 	room_label = _label(root, Vector2(560, 22), Vector2(800, 44), 28, INK, true)
 	room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	room_label.add_theme_color_override("font_outline_color", Color("f7edda"))
-	room_label.add_theme_constant_override("outline_size", 8)
 	# Level Devil keeps a count of your deaths in plain sight, and so does this: unravels in this room.
 	unravel_tag = _panel(root, Rect2(250, 30, 150, 58), Color("f5e8d1", 0.94))
 	unravel_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	unravel_label = _label(unravel_tag, Vector2(10, 2), Vector2(130, 52), 30, ACCENT, true)
 	unravel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	unravel_tag.pivot_offset = Vector2(75, 29)
-	hint_back = _panel(root, Rect2(470, 102, 980, 66), Color("f5e8d1", 0.94))
-	hint_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint_title = _label(hint_back, Vector2(32, 6), Vector2(916, 52), 34, INK, true)
-	hint_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# The room's name as it opens, large and without a card, so nothing in the room is hidden behind it.
+	intro_name = _label(root, Vector2(0, 0), Vector2(1400, 130), 84, PAPER)
+	intro_name.add_theme_font_override("font", FONT_DISPLAY)
+	intro_name.add_theme_color_override("font_outline_color", INK)
+	intro_name.add_theme_constant_override("outline_size", 18)
+	intro_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	intro_name.pivot_offset = intro_name.size * 0.5
 	flash_rect = ColorRect.new()
 	flash_rect.color = Color("fff3e0", 0.0)
 	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -330,7 +338,7 @@ func _layout() -> void:
 	var safe: Vector4 = _safe_insets()
 	_layout_home(safe)
 	for page: Control in [level_page, help_page, about_page, settings_page, pause_page, clear_page, chapter_page, stats_page, credits_page, shop_page, offer_page, update_page]:
-		page.position.x = (root.size.x - 1920.0) * 0.5
+		page.position = (root.size - Vector2(1920, 1080)) * 0.5
 	_layout_wardrobe(safe)
 
 
@@ -378,35 +386,50 @@ func _layout_play() -> void:
 		# hint when there is one.
 		var column: float = pause_button.position.x
 		var below: float = top + chip + 14.0
-		meter.size = Vector2(79, 205)
+		var length: float = meter.length()
+		meter.size = Vector2(79, length)
 		meter.position = Vector2(column + (chip - 79.0 * grow) * 0.5, below)
 		unravel_tag.size = Vector2(chip / grow, 58)
-		unravel_tag.position = Vector2(column, below + 205.0 * grow + 12.0)
-		skip_hint.size = Vector2(chip / grow, 92)
-		skip_hint_label.size = Vector2(chip / grow - 16.0, 88)
+		unravel_tag.position = Vector2(column, below + length * grow + 12.0)
+		# As wide as the whole rail, and its words in a size that fits it.
+		var wide: float = (rail - 6.0) / grow
 		skip_hint_label.text = SKIP_HINT.replace(" ", "\n")
-		skip_hint.position = Vector2(column, below + 205.0 * grow + 12.0 + 58.0 * grow + 12.0)
-		room_label.position = Vector2((view.x - room_label.size.x) * 0.5, safe.y - 4.0)
-		room_label.add_theme_font_size_override("font_size", 28)
-		hint_back.position = Vector2((view.x - hint_back.size.x) * 0.5, safe.y + 54.0)
+		skip_hint_label.add_theme_font_size_override("font_size", 25)
+		skip_hint_label.position = Vector2(2, 2)
+		skip_hint_label.size = Vector2(wide - 4.0, 88)
+		skip_hint.size = Vector2(wide, 92)
+		skip_hint.position = Vector2(view.x - safe.z - rail + 3.0, unravel_tag.position.y + 58.0 * grow + 12.0)
+		# Sewn onto the ceiling's beam, in light thread, over the middle of the room.
+		room_label.position = Vector2(play_reserve.x + (view.x - play_reserve.x - play_reserve.z - room_label.size.x) * 0.5, safe.y - 5.0)
+		_sew_room_label(PAPER, Color(INK, 0.7), 26, 7)
 	else:
-		meter.size = Vector2(205, 79)
+		var length: float = meter.length()
+		meter.size = Vector2(length, 79)
 		meter.position = Vector2(left, top + (chip - 79.0 * grow) * 0.5)
 		unravel_tag.size = Vector2(150, 58)
-		unravel_tag.position = Vector2(meter.position.x + 205.0 * grow + 14.0, top + (chip - 58.0 * grow) * 0.5)
+		unravel_tag.position = Vector2(meter.position.x + length * grow + 14.0, top + (chip - 58.0 * grow) * 0.5)
 		skip_hint.size = Vector2(252, 58)
-		skip_hint_label.size = Vector2(236, 52)
 		skip_hint_label.text = SKIP_HINT
+		skip_hint_label.add_theme_font_size_override("font_size", 30)
+		skip_hint_label.position = Vector2(8, 2)
+		skip_hint_label.size = Vector2(236, 52)
 		skip_hint.position = Vector2(pause_button.position.x - (252.0 * grow + 14.0), top + (chip - 58.0 * grow) * 0.5)
 		room_label.position = Vector2((view.x - room_label.size.x) * 0.5, top + (chip - room_label.size.y) * 0.5)
-		room_label.add_theme_font_size_override("font_size", 28)
-		hint_back.position = Vector2((view.x - hint_back.size.x) * 0.5, play_reserve.y + 10.0)
+		_sew_room_label(INK, PAPER, 32, 9)
+	intro_name.position = Vector2(play_reserve.x + (view.x - play_reserve.x - play_reserve.z - intro_name.size.x) * 0.5, view.y * 0.4 - intro_name.size.y * 0.5)
 	unravel_tag.pivot_offset = unravel_tag.size * 0.5
 	unravel_label.size = Vector2(unravel_tag.size.x - 20.0, 52)
 	# Over the room's empty top, under the room's name as it comes and goes.
 	coach.position = Vector2((view.x - coach.size.x) * 0.5, play_reserve.y + 96.0)
 	if play_reserve != before:
 		play_frame_changed.emit()
+
+
+func _sew_room_label(thread: Color, edge: Color, font_size: int, outline: int) -> void:
+	room_label.add_theme_color_override("font_color", thread)
+	room_label.add_theme_color_override("font_outline_color", edge)
+	room_label.add_theme_constant_override("outline_size", outline)
+	room_label.add_theme_font_size_override("font_size", font_size)
 
 
 # The screen's cutouts (a notch or a camera hole) as insets in view pixels. Only on a phone: a computer's safe area
@@ -452,15 +475,25 @@ func _panel(parent: Control, rect: Rect2, color: Color) -> Panel:
 	return value
 
 
-func _cloth_page(parent: Control, rect: Rect2) -> void:
-	var cloth: TextureRect = TextureRect.new()
+# A page's painted cloth as a nine-patch, so its knotted corners and stitched border keep their shape and their
+# width on every page, whatever its size.
+func _cloth_page(parent: Control, rect: Rect2) -> NinePatchRect:
+	var cloth: NinePatchRect = NinePatchRect.new()
 	cloth.texture = PAUSE_CLOTH
-	cloth.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	cloth.stretch_mode = TextureRect.STRETCH_SCALE
+	cloth.patch_margin_left = WARDROBE_CLOTH_EDGE
+	cloth.patch_margin_top = WARDROBE_CLOTH_EDGE
+	cloth.patch_margin_right = WARDROBE_CLOTH_EDGE
+	cloth.patch_margin_bottom = WARDROBE_CLOTH_EDGE
+	cloth.scale = Vector2.ONE * WARDROBE_CLOTH_SCALE
 	cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cloth.position = rect.position
-	cloth.size = rect.size
 	parent.add_child(cloth)
+	_place_cloth(cloth, rect)
+	return cloth
+
+
+func _place_cloth(cloth: NinePatchRect, rect: Rect2) -> void:
+	cloth.position = rect.position
+	cloth.size = rect.size / WARDROBE_CLOTH_SCALE
 
 
 func _label(parent: Control, pos: Vector2, extent: Vector2, size_px: int, color: Color, heavy: bool = false) -> Label:
@@ -615,7 +648,7 @@ func _dress_dancers() -> void:
 		var playing_now: bool = dancer.is_playing()
 		dancer.sprite_frames = _dance_frames()
 		var height: float = dancer.sprite_frames.get_frame_texture("dance", 0).get_size().y
-		dancer.scale = Vector2.ONE * (0.92 if dancer == hero else 0.6) * 650.0 / height
+		dancer.scale = Vector2.ONE * (0.92 if dancer == hero else CLEAR_HERO) * 650.0 / height
 		if playing_now:
 			dancer.play("dance")
 
@@ -624,27 +657,26 @@ func _dress_dancers() -> void:
 # next one to play ringed, and the chapter turns with the arrows at the card's edges or a swipe across the page.
 func _build_levels() -> void:
 	level_page = _page()
-	_cloth_page(level_page, Rect2(60, 34, 1800, 820))
-	# The card's scalloped edge runs about 80 px deep, so the header starts inside it.
-	_tag(level_page, Rect2(150, 122, 104, 104), "", "back", Color("e5d5bc")).pressed.connect(show_home)
-	level_kicker = _label(level_page, Vector2(284, 112), Vector2(900, 36), 28, ACCENT, true)
-	level_heading = _label(level_page, Vector2(278, 140), Vector2(1000, 92), 74, INK, true)
+	_cloth_page(level_page, Rect2(20, 50, 1880, 940))
+	_tag(level_page, Rect2(130, 138, 112, 112), "", "back", Color("e5d5bc")).pressed.connect(show_home)
+	level_kicker = _label(level_page, Vector2(284, 132), Vector2(900, 36), 30, ACCENT, true)
+	level_heading = _label(level_page, Vector2(278, 164), Vector2(1000, 92), 76, INK, true)
 	level_heading.add_theme_font_override("font", FONT_DISPLAY)
 	level_line = _label(level_page, Vector2(284, 228), Vector2(1000, 44), 31, Color(INK, 0.8))
 	# The chapter's stars, at the right of the header, level with its name.
-	level_tally = _label(level_page, Vector2(1250, 150), Vector2(470, 70), 40, ACCENT, true)
+	level_tally = _label(level_page, Vector2(1290, 160), Vector2(470, 70), 42, ACCENT, true)
 	level_tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# The chapter's embroidered patch beside its name, once the art is in.
 	level_badge = TextureRect.new()
 	level_badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	level_badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	level_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	level_badge.position = Vector2(272, 98)
+	level_badge.position = Vector2(270, 112)
 	level_badge.size = Vector2(170, 170)
 	level_page.add_child(level_badge)
-	level_previous = _tag(level_page, Rect2(78, 410, 112, 112), "", "back", Color("e5d5bc"))
+	level_previous = _tag(level_page, Rect2(96, 450, 112, 112), "", "previous", Color("e5d5bc"))
 	level_previous.pressed.connect(func() -> void: _turn_level_page(-1))
-	level_next = _tag(level_page, Rect2(1730, 410, 112, 112), "", "next", Color("e5d5bc"))
+	level_next = _tag(level_page, Rect2(1712, 450, 112, 112), "", "play", Color("e5d5bc"))
 	level_next.pressed.connect(func() -> void: _turn_level_page(1))
 	# The rooms ride in one holder so a page turn slides them together. It is as tall as the rooms.
 	level_rooms = Control.new()
@@ -661,9 +693,9 @@ func _build_levels() -> void:
 	level_dots.size = Vector2(800, 40)
 	level_page.add_child(level_dots)
 	# A shut room says what opens it when tapped: sewing the room before it, or in Google Play's build, Every room.
-	level_note = _label(level_page, Vector2(230, 718), Vector2(1000, 60), 32, INK)
+	level_note = _label(level_page, Vector2(230, 822), Vector2(1000, 60), 32, INK)
 	level_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	level_unlock = _tag(level_page, Rect2(1250, 704, 470, 86), "EVERY ROOM", "levels", Color("dbe5d1"))
+	level_unlock = _tag(level_page, Rect2(1250, 808, 470, 92), "EVERY ROOM", "levels", Color("dbe5d1"))
 	level_unlock.caption_size = 30
 	level_unlock.pressed.connect(func() -> void: show_offer(StitchfallMonetize.LEVELS_ID, "levels"))
 	level_note.visible = false
@@ -724,7 +756,7 @@ func _set_level_page(value: int) -> void:
 		rooms += 1
 		var data: Dictionary = StitchfallLevels.get_level(index)
 		var biome: int = data["backdrop"]
-		button.caption = "%02d" % [index + 1]
+		button.caption = str(index + 1)
 		button.subcaption = data["name"]
 		button.glyph = _biome_glyph(biome)
 		button.cloth = _biome_cloth(biome)
@@ -767,9 +799,9 @@ func _fill_level_dots() -> void:
 # run the first room's lessons again.
 func _build_help() -> void:
 	help_page = _page()
-	_cloth_page(help_page, Rect2(170, 40, 1580, 900))
+	_cloth_page(help_page, Rect2(160, 30, 1600, 880))
 	_tag(help_page, Rect2(262, 118, 104, 104), "", "back", Color("e5d5bc")).pressed.connect(show_settings)
-	var heading: Label = _label(help_page, Vector2(394, 106), Vector2(1150, 96), 70, INK, true)
+	var heading: Label = _label(help_page, Vector2(394, 96), Vector2(1150, 96), 70, INK, true)
 	heading.add_theme_font_override("font", FONT_DISPLAY)
 	heading.text = "HOW TO PLAY"
 	var goal: Label = _label(help_page, Vector2(400, 196), Vector2(1200, 50), 34, ACCENT)
@@ -795,14 +827,13 @@ func _build_help() -> void:
 		var gesture: StitchfallGestureGuide = GESTURE_GUIDE.new() as StitchfallGestureGuide
 		gesture.size = Vector2(300, 170)
 		gesture.pivot_offset = gesture.size * 0.5
-		gesture.scale = Vector2.ONE * 1.12
-		gesture.position = Vector2(356, 13)
+		gesture.position = Vector2(366, 6)
 		gesture.kind = move[3]
 		card.add_child(gesture)
 	# The one rule the cards cannot show: on a wall or the ceiling, the moves follow the screen.
 	var footer: Label = _label(help_page, Vector2(268, 726), Vector2(700, 48), 28, ACCENT)
 	footer.text = "On a wall, push the way you want to go."
-	var practice: StitchedButton = _tag(help_page, Rect2(1000, 696, 410, 108), "PRACTICE", "move", Color("dbe5d1"))
+	var practice: StitchedButton = _tag(help_page, Rect2(1000, 696, 410, 108), "PRACTICE", "move", Color("e8d8bd"))
 	practice.caption_size = 36
 	practice.pressed.connect(func() -> void: practice_pressed.emit())
 	var start: StitchedButton = _tag(help_page, Rect2(1430, 696, 240, 108), "PLAY", "play", Color("e0a278"))
@@ -814,19 +845,19 @@ func _build_about() -> void:
 	about_page = _page()
 	_cloth_page(about_page, Rect2(210, 90, 1500, 880))
 	# The card's left knots sit at about x 290 to 345, so the column starts clear of them.
-	var heading: Label = _label(about_page, Vector2(380, 135), Vector2(1080, 110), 78, INK, true)
+	var heading: Label = _label(about_page, Vector2(380, 158), Vector2(1080, 110), 74, INK, true)
 	heading.add_theme_font_override("font", FONT_DISPLAY)
 	heading.text = "A WORLD IN THREAD"
-	_tag(about_page, Rect2(1510, 138, 112, 105), "", "back", Color("e5d5bc")).pressed.connect(show_settings)
-	var note: Label = _label(about_page, Vector2(380, 250), Vector2(790, 230), 33, INK)
+	_tag(about_page, Rect2(1500, 166, 112, 112), "", "back", Color("e5d5bc")).pressed.connect(show_settings)
+	var note: Label = _label(about_page, Vector2(384, 290), Vector2(790, 210), 33, INK)
 	note.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	note.text = "Turn the room, gather the buttons, slip out through the zipper. Every room hides one trick."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var studio: Label = _label(about_page, Vector2(380, 505), Vector2(790, 80), 30, INK)
+	var studio: Label = _label(about_page, Vector2(384, 505), Vector2(790, 80), 30, INK)
 	studio.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	studio.text = "Made by Chaosmos."
 	studio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var version: Label = _label(about_page, Vector2(380, 600), Vector2(790, 46), 28, ACCENT, true)
+	var version: Label = _label(about_page, Vector2(384, 600), Vector2(790, 46), 28, ACCENT, true)
 	version.text = "Version %s" % version_name()
 	var links: Array = [["SUPPORT", "help", StitchfallShop.SUPPORT], ["PRIVACY", "seam", StitchfallShop.PRIVACY], ["GAMES", "play", StitchfallShop.MORE_GAMES]]
 	# The browser build links the game's page and GitHub Sponsors. Play's Payments policy keeps the Android build
@@ -840,7 +871,7 @@ func _build_about() -> void:
 		links.append(["RATE", "star", StitchfallShop.STORE])
 	for index: int in range(links.size()):
 		var link: Array = links[index]
-		var tag: StitchedButton = _tag(about_page, Rect2(360 + index * 165, 665, 162, 195), link[0], link[1], [Color("dbe5d1"), Color("e8d8bd"), Color("e4d0b1"), Color("efd3b8"), Color("e0a278")][index])
+		var tag: StitchedButton = _tag(about_page, Rect2(360 + index * 165, 665, 162, 195), link[0], link[1], HOME_PATCH_CLOTH)
 		tag.pause_action = true
 		tag.caption_size = 26
 		var url: String = link[2]
@@ -869,21 +900,21 @@ func _build_settings() -> void:
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.text = "SETTINGS"
 	# Google Play's build has its Shop here too, as the kit games do.
-	var bag: StitchedButton = _tag(settings_page, Rect2(1478, 120, 104, 104), "", "bag", Color("f0c9a8"))
+	var bag: StitchedButton = _tag(settings_page, Rect2(1478, 120, 104, 104), "", "bag", Color("e5d5bc"))
 	bag.tooltip_text = "Shop"
 	bag.pressed.connect(func() -> void: show_shop("settings"))
 	settings_tags["shop"] = bag
 	var left: Array = [
 		["sound", "SOUND", "sound", Color("e8d8bd"), _toggle_sound],
-		["music", "MUSIC", "music", Color("dbe5d1"), _toggle_music],
-		["shake", "SHAKE", "shake", Color("efd3b8"), _toggle_shake],
-		["thread", "THREAD", "move", Color("e4d0b1"), _toggle_thread],
+		["music", "MUSIC", "music", Color("e8d8bd"), _toggle_music],
+		["shake", "SHAKE", "shake", Color("e8d8bd"), _toggle_shake],
+		["thread", "FINGER TRAIL", "move", Color("e8d8bd"), _toggle_thread],
 	]
 	var right: Array = [
 		["help", "HOW TO PLAY", "help", Color("e0a278"), show_help],
-		["stats", "STATS", "stats", Color("dbe5d1"), show_stats],
+		["stats", "STATS", "stats", Color("e8d8bd"), show_stats],
 		["credits", "CREDITS", "credits", Color("e8d8bd"), show_credits],
-		["about", "ABOUT", "seam", Color("e4d0b1"), show_about],
+		["about", "ABOUT", "seam", Color("e8d8bd"), show_about],
 	]
 	for column: int in range(2):
 		var entries: Array = left if column == 0 else right
@@ -898,12 +929,12 @@ func _build_settings() -> void:
 	sound_buttons.append(settings_tags["sound"])
 	# Under the rows, a small card on the left: Fullscreen where there is a window to fill. A phone has none.
 	var corner: Rect2 = Rect2(SETTINGS_X[0], SETTINGS_Y + 4 * SETTINGS_STEP + 30.0, 360, 96)
-	var fullscreen: StitchedButton = _tag(settings_page, corner, "FULLSCREEN", "fullscreen", Color("e4d0b1"))
+	var fullscreen: StitchedButton = _tag(settings_page, corner, "FULLSCREEN", "fullscreen", Color("e8d8bd"))
 	fullscreen.caption_size = 32
 	fullscreen.pressed.connect(_toggle_fullscreen)
 	settings_tags["fullscreen"] = fullscreen
 	# Reset asks twice and sits on its own, below the rest, so it is never a slip of the thumb.
-	var reset: StitchedButton = _tag(settings_page, Rect2(SETTINGS_X[1] + SETTINGS_ROW.x - 320.0, SETTINGS_Y + 4 * SETTINGS_STEP + 30.0, 320, 96), "RESET", "restart", Color("e9c9bd"))
+	var reset: StitchedButton = _tag(settings_page, Rect2(SETTINGS_X[1] + SETTINGS_ROW.x - 320.0, SETTINGS_Y + 4 * SETTINGS_STEP + 30.0, 320, 96), "RESET", "restart", Color("e8d8bd"))
 	reset.caption_size = 34
 	reset.pressed.connect(_reset_progress)
 	settings_tags["reset"] = reset
@@ -974,38 +1005,34 @@ func _toggle_fullscreen() -> void:
 
 func _build_pause() -> void:
 	pause_page = _page()
-	var cloth: TextureRect = TextureRect.new()
-	cloth.texture = PAUSE_CLOTH
-	cloth.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	cloth.stretch_mode = TextureRect.STRETCH_SCALE
-	cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cloth.position = Vector2(500, 165)
-	cloth.size = Vector2(920, 700)
-	pause_page.add_child(cloth)
-	pause_heading = _label(pause_page, Vector2(585, 230), Vector2(750, 125), 74, INK, true)
+	pause_cloth = _cloth_page(pause_page, Rect2(530, 200, 860, 620))
+	pause_heading = _label(pause_page, Vector2(PAUSE_X, 0), Vector2(PAUSE_WIDE, 96), 74, INK, true)
 	pause_heading.add_theme_font_override("font", FONT_DISPLAY)
 	pause_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pause_body = _label(pause_page, Vector2(600, 355), Vector2(720, 95), 32, INK)
+	# The room being played, so a pause also answers "where am I?".
+	pause_room = _label(pause_page, Vector2(PAUSE_X, 0), Vector2(PAUSE_WIDE, 48), 34, ACCENT, true)
+	pause_room.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_body = _label(pause_page, Vector2(PAUSE_X, 0), Vector2(PAUSE_WIDE, 84), 30, INK)
 	pause_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pause_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	restart_button = _tag(pause_page, Rect2(620, 500, 230, 255), "RETRY", "restart", Color("dbe5d1"))
-	restart_button.pause_action = true
-	restart_button.pressed.connect(func() -> void: restart_pressed.emit())
-	resume_button = _tag(pause_page, Rect2(850, 472, 270, 290), "RESUME", "play", Color("e0a278"))
-	resume_button.pause_action = true
+	resume_button = _tag(pause_page, Rect2(PAUSE_X, 0, PAUSE_WIDE, 140), "RESUME", "play", Color("e0a278"))
+	resume_button.caption_size = 60
 	resume_button.pressed.connect(func() -> void: begin_pressed.emit())
-	pause_home_button = _tag(pause_page, Rect2(1120, 500, 230, 255), "HOME", "home", Color("e8d8bd"))
-	pause_home_button.pause_action = true
+	restart_button = _tag(pause_page, Rect2(PAUSE_X, 0, PAUSE_WIDE * 0.5 - 10.0, 112), "RETRY", "restart", HOME_PATCH_CLOTH)
+	restart_button.caption_size = 40
+	restart_button.pressed.connect(func() -> void: restart_pressed.emit())
+	pause_home_button = _tag(pause_page, Rect2(0, 0, PAUSE_WIDE * 0.5 - 10.0, 112), "HOME", "home", HOME_PATCH_CLOTH)
+	pause_home_button.caption_size = 40
 	pause_home_button.pressed.connect(func() -> void: home_pressed.emit())
 	# Offered only after the runner keeps coming apart in one room. Resume and Retry stay beside it, so passing it
 	# by costs nothing.
-	skip_button = _tag(pause_page, Rect2(680, 728, 560, 104), "SKIP THIS ROOM", "next", Color("efd3b8"))
+	skip_button = _tag(pause_page, Rect2(PAUSE_X, 0, PAUSE_WIDE, 104), "SKIP THIS ROOM", "next", HOME_PATCH_CLOTH)
 	skip_button.caption_size = 36
 	skip_button.pressed.connect(func() -> void: skip_pressed.emit())
 	skip_button.visible = false
 	# The end of the campaign is the one place the game offers the Shop unasked, in Google Play's build, to a
 	# player without the Supporter pack, as the kit games' ending does.
-	finish_shop = _tag(pause_page, Rect2(680, 728, 560, 104), "THE SHOP", "bag", Color("f0c9a8"))
+	finish_shop = _tag(pause_page, Rect2(PAUSE_X, 0, PAUSE_WIDE, 104), "THE SHOP", "bag", HOME_PATCH_CLOTH)
 	finish_shop.caption_size = 36
 	finish_shop.pressed.connect(func() -> void: show_shop("finish"))
 	finish_shop.visible = false
@@ -1019,37 +1046,37 @@ func _build_clear() -> void:
 	clear_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clear_page.add_child(clear_card)
 	clear_card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_cloth_page(clear_card, Rect2(380, 100, 1160, 880))
-	clear_heading = _label(clear_card, Vector2(450, 130), Vector2(800, 120), 92, INK, true)
+	_cloth_page(clear_card, Rect2(330, 60, 1260, 950))
+	clear_heading = _label(clear_card, Vector2(440, 126), Vector2(760, 104), 88, INK, true)
 	clear_heading.add_theme_font_override("font", FONT_DISPLAY)
 	clear_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clear_name = _label(clear_card, Vector2(450, 240), Vector2(800, 56), 38, ACCENT, true)
+	clear_name = _label(clear_card, Vector2(440, 238), Vector2(760, 52), 38, ACCENT, true)
 	clear_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clear_stars = StitchfallStarRow.new()
-	clear_stars.position = Vector2(470, 295)
+	clear_stars.position = Vector2(440, 300)
 	clear_stars.size = Vector2(760, 220)
 	clear_card.add_child(clear_stars)
-	clear_time = _label(clear_card, Vector2(450, 500), Vector2(800, 50), 34, INK)
+	clear_time = _label(clear_card, Vector2(440, 516), Vector2(760, 50), 36, INK)
 	clear_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clear_quip = _label(clear_card, Vector2(450, 542), Vector2(800, 46), 30, ACCENT)
+	clear_quip = _label(clear_card, Vector2(440, 564), Vector2(760, 46), 30, Color(INK, 0.85))
 	clear_quip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clear_best = _label(clear_card, Vector2(450, 584), Vector2(800, 42), 29, Color("b8862a"), true)
+	clear_best = _label(clear_card, Vector2(440, 614), Vector2(760, 42), 30, ACCENT, true)
 	clear_best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clear_opened = _label(clear_card, Vector2(450, 622), Vector2(800, 42), 29, Color("5f8b5a"), true)
+	clear_opened = _label(clear_card, Vector2(440, 656), Vector2(760, 42), 30, Color("4c7547"), true)
 	clear_opened.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var replay: StitchedButton = _tag(clear_card, Rect2(490, 676, 205, 210), "REPLAY", "restart", Color("dbe5d1"))
-	replay.pause_action = true
+	# Next is the one thing to press. Replay and Levels stand beside it as plain patches, as on Home.
+	var replay: StitchedButton = _tag(clear_card, Rect2(460, 742, 140, 140), "", "restart", HOME_PATCH_CLOTH)
+	replay.tooltip_text = "Replay"
 	replay.pressed.connect(func() -> void: restart_pressed.emit())
-	var levels: StitchedButton = _tag(clear_card, Rect2(715, 676, 205, 210), "LEVELS", "levels", Color("e8d8bd"))
-	levels.pause_action = true
+	var levels: StitchedButton = _tag(clear_card, Rect2(616, 742, 140, 140), "", "levels", HOME_PATCH_CLOTH)
 	levels.pressed.connect(func() -> void: levels_pressed.emit())
-	clear_next = _tag(clear_card, Rect2(950, 656, 240, 240), "NEXT", "play", Color("e0a278"))
-	clear_next.pause_action = true
+	clear_next = _tag(clear_card, Rect2(780, 742, 410, 140), "NEXT", "play", Color("e0a278"))
+	clear_next.caption_size = 60
 	clear_next.pressed.connect(func() -> void: next_pressed.emit())
 	clear_hero = AnimatedSprite2D.new()
 	clear_hero.sprite_frames = _dance_frames()
-	clear_hero.scale = Vector2.ONE * 0.6
-	clear_hero.position = Vector2(1385, 560)
+	clear_hero.scale = Vector2.ONE * CLEAR_HERO
+	clear_hero.position = Vector2(1360, 560)
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = CLEANUP_SHADER
 	clear_hero.material = material
@@ -1066,7 +1093,7 @@ func show_clear(card: Dictionary) -> void:
 	var unravels: int = card["unravels"]
 	var chapter_end: bool = card["chapter_end"]
 	clear_heading.text = "CHAPTER SEWN!" if chapter_end else "SEWN!"
-	clear_heading.add_theme_font_size_override("font_size", 74 if chapter_end else 92)
+	clear_heading.add_theme_font_size_override("font_size", 68 if chapter_end else 88)
 	clear_name.text = "%s     %d of %d stars" % [card["chapter_name"], int(card["chapter_stars"]), StitchfallLevels.CHAPTER_ROOMS * 3] if chapter_end else str(card["name"])
 	clear_time.text = "%.1f s     par %d s" % [time, ceili(par)]
 	clear_quip.text = _quip(unravels)
@@ -1146,6 +1173,11 @@ func _build_chapter() -> void:
 func show_chapter(chapter: int, chapter_title: String, line: String) -> void:
 	chapter_number.text = "CHAPTER %d" % (chapter + 1)
 	chapter_name_label.text = chapter_title.to_upper()
+	# A long name takes a smaller hand, inside the cloth's stitches.
+	var name_size: int = 118
+	while name_size > 60 and FONT_DISPLAY.get_string_size(chapter_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > chapter_name_label.size.x:
+		name_size -= 2
+	chapter_name_label.add_theme_font_size_override("font_size", name_size)
 	chapter_line_label.text = line
 	chapter_badge.texture = StitchfallLevels.chapter_badge(chapter)
 	chapter_badge.visible = chapter_badge.texture != null
@@ -1180,11 +1212,11 @@ func skip_chapter() -> void:
 func _build_stats() -> void:
 	stats_page = _page()
 	_cloth_page(stats_page, Rect2(330, 70, 1260, 940))
-	var heading: Label = _label(stats_page, Vector2(560, 120), Vector2(800, 110), 72, INK, true)
+	var heading: Label = _label(stats_page, Vector2(560, 142), Vector2(800, 110), 72, INK, true)
 	heading.add_theme_font_override("font", FONT_DISPLAY)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.text = "YOUR STITCHES"
-	_tag(stats_page, Rect2(1420, 125, 105, 105), "", "back", Color("e5d5bc")).pressed.connect(show_settings)
+	_tag(stats_page, Rect2(1384, 146, 112, 112), "", "back", Color("e5d5bc")).pressed.connect(show_settings)
 	stats_lines = _label(stats_page, Vector2(500, 270), Vector2(920, 620), 38, INK)
 	stats_lines.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	stats_lines.add_theme_constant_override("line_spacing", 22)
@@ -1231,13 +1263,13 @@ func show_stats() -> void:
 func _build_credits() -> void:
 	credits_page = _page()
 	_cloth_page(credits_page, Rect2(210, 70, 1500, 940))
-	var heading: Label = _label(credits_page, Vector2(370, 120), Vector2(1030, 110), 72, INK, true)
+	var heading: Label = _label(credits_page, Vector2(320, 142), Vector2(1030, 110), 72, INK, true)
 	heading.add_theme_font_override("font", FONT_DISPLAY)
 	heading.text = "CREDITS"
-	_tag(credits_page, Rect2(1510, 125, 112, 105), "", "back", Color("e5d5bc")).pressed.connect(show_settings)
+	_tag(credits_page, Rect2(1496, 146, 112, 112), "", "back", Color("e5d5bc")).pressed.connect(show_settings)
 	# The words scroll inside the card, so however small a phone makes the page, nothing runs out of the cloth. A finger drags them, and the bar stays hidden.
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.position = Vector2(320, 250)
+	scroll.position = Vector2(320, 272)
 	scroll.size = Vector2(1300, 640)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -1269,16 +1301,7 @@ func _build_credits() -> void:
 # wears over the Wardrobe pack's price. Its parts are placed by _layout_wardrobe.
 func _build_wardrobe() -> void:
 	wardrobe_page = _page()
-	# The painted cloth as a nine-patch, so its knotted corners and border keep their shape at any size.
-	wardrobe_cloth = NinePatchRect.new()
-	wardrobe_cloth.texture = PAUSE_CLOTH
-	wardrobe_cloth.patch_margin_left = WARDROBE_CLOTH_EDGE
-	wardrobe_cloth.patch_margin_top = WARDROBE_CLOTH_EDGE
-	wardrobe_cloth.patch_margin_right = WARDROBE_CLOTH_EDGE
-	wardrobe_cloth.patch_margin_bottom = WARDROBE_CLOTH_EDGE
-	wardrobe_cloth.scale = Vector2.ONE * WARDROBE_CLOTH_SCALE
-	wardrobe_cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wardrobe_page.add_child(wardrobe_cloth)
+	wardrobe_cloth = _cloth_page(wardrobe_page, Rect2(0, 0, 1920, 1080))
 	wardrobe_heading = _label(wardrobe_page, Vector2.ZERO, Vector2(WARDROBE_KINDS.z, WARDROBE_HEAD), 77, INK, true)
 	wardrobe_heading.add_theme_font_override("font", FONT_DISPLAY)
 	wardrobe_heading.text = "WARDROBE"
@@ -1319,8 +1342,7 @@ func _layout_wardrobe(safe: Vector4) -> void:
 	wardrobe_page.position = Vector2.ZERO
 	var view: Vector2 = root.size
 	var cloth: Rect2 = Rect2(safe.x + WARDROBE_MARGIN, safe.y + WARDROBE_MARGIN, view.x - safe.x - safe.z - WARDROBE_MARGIN * 2.0, view.y - safe.y - safe.w - WARDROBE_MARGIN * 2.0)
-	wardrobe_cloth.position = cloth.position
-	wardrobe_cloth.size = cloth.size / WARDROBE_CLOTH_SCALE
+	_place_cloth(wardrobe_cloth, cloth)
 	var inner: Rect2 = cloth.grow_individual(-WARDROBE_INSET.x, -WARDROBE_INSET.y, -WARDROBE_INSET.x, -WARDROBE_INSET.y)
 	# The kinds' column: the heading, as large as fits, then a tab for each kind.
 	var kinds_wide: float = clampf(inner.size.x * WARDROBE_KINDS.x, WARDROBE_KINDS.y, WARDROBE_KINDS.z)
@@ -1383,17 +1405,17 @@ func _layout_wardrobe(safe: Vector4) -> void:
 # The Shop, Google Play's build only: the packs as felt cards with Play's prices, the tip jar and Restore.
 func _build_shop() -> void:
 	shop_page = _page()
-	_cloth_page(shop_page, Rect2(65, 50, 1790, 970))
-	var heading: Label = _label(shop_page, Vector2(255, 95), Vector2(700, 105), 77, INK, true)
+	_cloth_page(shop_page, Rect2(25, 40, 1870, 1000))
+	var heading: Label = _label(shop_page, Vector2(150, 92), Vector2(700, 100), 77, INK, true)
 	heading.add_theme_font_override("font", FONT_DISPLAY)
 	heading.text = "SHOP"
-	_tag(shop_page, Rect2(1700, 100, 100, 101), "", "back", Color("e5d5bc")).pressed.connect(leave_shop)
-	shop_line = _label(shop_page, Vector2(261, 196), Vector2(1400, 52), 31, ACCENT)
-	var cloths: Array[Color] = [Color("e0a278"), Color("efd3b8"), Color("dbe5d1"), Color("e8d8bd")]
+	_tag(shop_page, Rect2(1682, 120, 112, 112), "", "back", Color("e5d5bc")).pressed.connect(leave_shop)
+	shop_line = _label(shop_page, Vector2(154, 200), Vector2(1400, 52), 31, ACCENT)
+	var cloths: Array[Color] = [Color("e0a278"), Color("ecdfc6"), Color("ecdfc6"), Color("ecdfc6")]
 	var ids: PackedStringArray = StitchfallShop.one_time_ids()
 	for index: int in range(ids.size()):
 		var id: String = ids[index]
-		var card: StitchedButton = _tag(shop_page, Rect2(0, 258, 400, 470), StitchfallShop.card_title(id), StitchfallShop.glyph(id), cloths[index])
+		var card: StitchedButton = _tag(shop_page, Rect2(0, 264, 400, 470), StitchfallShop.card_title(id), StitchfallShop.glyph(id), cloths[index])
 		card.shop_card = true
 		# One line each: what it is for. The offer page after it says the rest.
 		card.lines = PackedStringArray([SHOP_LINES.get(id, "")])
@@ -1407,7 +1429,7 @@ func _build_shop() -> void:
 		var tip: StitchedButton = _tag(shop_page, Rect2(170 + index * 212, 800, 200, 82), "TIP", "", Color("e8d8bd"))
 		tip.pressed.connect(func() -> void: show_offer(tip_id, "shop"))
 		shop_tips.append(tip)
-	var again: StitchedButton = _tag(shop_page, Rect2(1460, 800, 290, 82), "RESTORE", "restart", Color("dbe5d1"))
+	var again: StitchedButton = _tag(shop_page, Rect2(1460, 800, 290, 82), "RESTORE", "restart", Color("e8d8bd"))
 	again.caption_size = 30
 	again.pressed.connect(func() -> void: _say(StitchfallShop.restore()))
 	shop_note = _label(shop_page, Vector2(176, 900), Vector2(1560, 56), 28, ACCENT)
@@ -1460,7 +1482,7 @@ func _fill_shop() -> void:
 func _build_offer() -> void:
 	offer_page = _page()
 	_cloth_page(offer_page, Rect2(65, 50, 1790, 970))
-	_tag(offer_page, Rect2(1700, 100, 100, 101), "", "back", Color("e5d5bc")).pressed.connect(leave_offer)
+	_tag(offer_page, Rect2(1650, 132, 112, 112), "", "back", Color("e5d5bc")).pressed.connect(leave_offer)
 	offer_patch = _tag(offer_page, Rect2(220, 270, 400, 400), "", "", Color("efd3b8"))
 	offer_patch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	offer_patch.focus_mode = Control.FOCUS_NONE
@@ -1550,12 +1572,12 @@ func _build_update() -> void:
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.text = "Restart Stitchfall to finish updating. Your rooms and stars stay as they are."
-	var restart: StitchedButton = _tag(update_page, Rect2(680, 500, 270, 290), "RESTART", "restart", Color("e0a278"))
+	var restart: StitchedButton = _tag(update_page, Rect2(690, 490, 250, 270), "RESTART", "restart", Color("e0a278"))
 	restart.pause_action = true
 	restart.pressed.connect(func() -> void:
 		StitchfallPlayCore.restart_into_update()
 		leave_update())
-	var later: StitchedButton = _tag(update_page, Rect2(990, 520, 230, 255), "LATER", "back", Color("e8d8bd"))
+	var later: StitchedButton = _tag(update_page, Rect2(980, 490, 250, 270), "LATER", "back", Color("e8d8bd"))
 	later.pause_action = true
 	later.pressed.connect(leave_update)
 
@@ -1771,7 +1793,7 @@ func _show_screen(name: String) -> void:
 		wardrobe_preview.stop()
 	meter.visible = false
 	pause_button.visible = false
-	hint_back.visible = false
+	intro_name.visible = false
 	room_label.visible = false
 	unravel_tag.visible = false
 	skip_hint.visible = false
@@ -1820,48 +1842,63 @@ func show_settings() -> void:
 # `skip_line` offers to skip the room, saying what it costs, or is empty when no skip is offered.
 func show_pause(skip_line: String = "") -> void:
 	pause_heading.text = "PAUSED"
-	pause_heading.add_theme_font_size_override("font_size", 74)
-	_offer_skip(skip_line)
-	resume_button.caption = "RESUME"
-	resume_button.position.x = 850
-	resume_button.queue_redraw()
+	pause_body.text = skip_line
+	pause_room.visible = true
 	restart_button.visible = true
-	pause_home_button.position.x = 1120
+	skip_button.visible = not skip_line.is_empty()
+	finish_shop.visible = false
+	resume_button.caption = "RESUME"
+	resume_button.queue_redraw()
+	_stack_pause()
 	_show_screen("pause")
 	resume_button.grab_focus()
 
 
-# With a skip on offer, the three actions rise to make room for it under them.
-func _offer_skip(skip_line: String) -> void:
-	var offered: bool = not skip_line.is_empty()
-	var rise: float = 60.0 if offered else 0.0
-	pause_body.text = skip_line
-	pause_body.position.y = 330.0 if offered else 355.0
-	pause_body.size.y = 82.0 if offered else 95.0
-	pause_body.add_theme_font_size_override("font_size", 28 if offered else 32)
-	finish_shop.visible = false
-	restart_button.position.y = 500.0 - rise
-	resume_button.position.y = 472.0 - rise
-	pause_home_button.position.y = 500.0 - rise
-	skip_button.visible = offered
-
-
-func show_finish(time_text: String, shift_count: int, hit_count: int) -> void:
-	pause_heading.text = "THE SEAM HOLDS"
-	pause_heading.add_theme_font_size_override("font_size", 51)
-	_offer_skip("")
-	pause_body.text = "Time %s     Shifts %d     Hits %d" % [time_text, shift_count, hit_count]
-	resume_button.caption = "PLAY AGAIN"
-	resume_button.position.x = 700
-	resume_button.queue_redraw()
-	restart_button.visible = false
-	pause_home_button.position.x = 1040
-	finish_shop.visible = StitchfallShop.on_play and progress != null and not StitchfallShop.supporter(progress)
-	# With the Shop under them, the two actions rise as they do for a skip.
+# Stacks what the pause page shows now in one column, top to bottom, with the cloth just tall enough round it and in
+# the middle of the screen.
+func _stack_pause() -> void:
+	pause_heading.add_theme_font_size_override("font_size", 74)
+	var rows: Array[Array] = [[pause_heading, 0.0]]
+	if pause_room.visible:
+		rows.append([pause_room, 0.0])
+	if not pause_body.text.is_empty():
+		rows.append([pause_body, 4.0])
+	rows.append([resume_button, 26.0])
+	rows.append([pause_home_button, 18.0])
+	if skip_button.visible:
+		rows.append([skip_button, 18.0])
 	if finish_shop.visible:
-		pause_body.position.y = 330.0
-		resume_button.position.y = 412.0
-		pause_home_button.position.y = 440.0
+		rows.append([finish_shop, 18.0])
+	var tall: float = 0.0
+	for row: Array in rows:
+		var part: Control = row[0]
+		tall += float(row[1]) + part.size.y
+	var y: float = (1080.0 - tall) * 0.5
+	_place_cloth(pause_cloth, Rect2(PAUSE_X - PAUSE_EDGE.x, y - PAUSE_EDGE.y, PAUSE_WIDE + PAUSE_EDGE.x * 2.0, tall + PAUSE_EDGE.y * 2.0))
+	for row: Array in rows:
+		var part: Control = row[0]
+		y += float(row[1])
+		part.position.y = y
+		y += part.size.y
+	restart_button.position = Vector2(PAUSE_X, pause_home_button.position.y)
+	# Without Retry beside it, Home takes the whole row.
+	pause_home_button.size.x = PAUSE_WIDE * 0.5 - 10.0 if restart_button.visible else PAUSE_WIDE
+	pause_home_button.position.x = PAUSE_X + PAUSE_WIDE - pause_home_button.size.x
+
+
+# The end of the campaign: every room sewn, and the stars still to find.
+func show_finish(time_text: String, shift_count: int) -> void:
+	var stars: int = progress.total_stars() if progress != null else 0
+	var all_stars: int = StitchfallLevels.count() * 3
+	pause_heading.text = "ALL SEWN UP"
+	pause_room.visible = false
+	pause_body.text = "%d of %d stars\n%s     %d turns" % [stars, all_stars, time_text, shift_count]
+	restart_button.visible = false
+	skip_button.visible = false
+	finish_shop.visible = StitchfallShop.on_play and progress != null and not StitchfallShop.supporter(progress)
+	resume_button.caption = "PLAY AGAIN"
+	resume_button.queue_redraw()
+	_stack_pause()
 	_show_screen("finish")
 	resume_button.grab_focus()
 
@@ -1878,13 +1915,10 @@ func hide_panel() -> void:
 	hero.stop()
 
 
-func set_room_label(chapter_title: String, number: int, room_name: String) -> void:
-	room_label.text = "%s  %d   %s" % [chapter_title, number, room_name]
-	home_play.queue_redraw()
-
-
-# Home's Play leads to the room loaded now, so it names it the way the Levels page numbers it.
+# The room's number and name, the same way on the beam over the room, on Home's Play, on the pause page and on Levels.
 func set_next_room(index: int, room_name: String) -> void:
+	room_label.text = "%d   %s" % [index + 1, room_name]
+	pause_room.text = room_label.text
 	home_play.subcaption = "Room %d   %s" % [index + 1, room_name]
 	home_play.queue_redraw()
 
@@ -1925,22 +1959,27 @@ func bank_buttons() -> void:
 	meter.pulse = 1.0
 
 
-# The room's name, in a slim strip that leaves quickly, since the room's ceiling sits right under it.
+# The room's name swells in and leaves before the first jump.
 func set_room_intro(title: String) -> void:
 	if intro_tween and intro_tween.is_running():
 		intro_tween.kill()
-	hint_title.text = title
-	hint_back.visible = true
-	hint_back.modulate.a = 1.0
+	intro_name.text = title
+	intro_name.visible = true
+	intro_name.modulate.a = 0.0
+	intro_name.scale = Vector2.ONE * 0.8
 	intro_tween = create_tween()
-	intro_tween.tween_interval(1.4)
-	intro_tween.tween_property(hint_back, "modulate:a", 0.0, 0.55)
-	intro_tween.tween_callback(func() -> void: hint_back.visible = false)
+	intro_tween.tween_property(intro_name, "modulate:a", 1.0, 0.14)
+	intro_tween.parallel().tween_property(intro_name, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	intro_tween.tween_interval(0.5)
+	intro_tween.tween_property(intro_name, "modulate:a", 0.0, 0.3)
+	intro_tween.tween_callback(func() -> void: intro_name.visible = false)
 
 
 func set_status(sparks: int, total_sparks: int, biome: int) -> void:
 	meter.collected = sparks
-	meter.total = total_sparks
+	if meter.total != total_sparks:
+		meter.total = total_sparks
+		_layout_play()
 	meter.biome = biome
 	if current_biome == biome:
 		return
@@ -1952,4 +1991,3 @@ func set_status(sparks: int, total_sparks: int, biome: int) -> void:
 		border.queue_redraw()
 	pause_button.cloth = palette[0]
 	pause_button.queue_redraw()
-	hint_back.add_theme_stylebox_override("panel", _style(palette[0], palette[1], 2))

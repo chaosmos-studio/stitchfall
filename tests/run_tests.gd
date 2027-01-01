@@ -1223,10 +1223,10 @@ func _test_shop_and_skip_entry_points() -> void:
 	_check("and comes back with the room", hud.skip_hint.visible)
 	game._load_level(1)
 	_check("a new room starts without it", not hud.skip_hint.visible)
-	hud.show_finish("1:00", 3, 2)
+	hud.show_finish("1:00", 3)
 	_check("the end of the campaign offers the Shop to a player without the Supporter pack", hud.finish_shop.visible)
 	StitchfallShop.grant(game.progress, StitchfallMonetize.SUPPORTER_ID, true)
-	hud.show_finish("1:00", 3, 2)
+	hud.show_finish("1:00", 3)
 	_check("but not to a Supporter", not hud.finish_shop.visible)
 	hud.show_pause("")
 	_check("and never on the pause page", not hud.finish_shop.visible)
@@ -1510,6 +1510,21 @@ func _test_gesture_controls() -> void:
 	Input.action_release("screen_right")
 	game._steer_from_keys()
 	_check("letting go of a stale key does nothing", not game.pilot.touch_jump and not game.pilot.key_crouch)
+	game.gravity_direction = Vector2.DOWN
+	game.pilot.set_gravity_direction(Vector2.DOWN)
+	game._reread_held_controls()
+	# A second tap inside the rest between two turns waits for it, and letting go of the controls forgets it.
+	game.last_shift = -1.0
+	game._shift(1)
+	game._shift(1)
+	_check("a quick second tap waits for the first turn", game.gravity_direction == Vector2.LEFT and game.shift_waiting)
+	game.last_shift = -1.0
+	game._physics_process(0.016)
+	_check("the waiting tap turns the room once it can", game.gravity_direction == Vector2.UP and not game.shift_waiting)
+	game._shift(1)
+	game._release_held_controls()
+	_check("letting go of the controls drops a waiting tap", not game.shift_waiting)
+	_check("a needle strip spares a little at each end, whichever way it lies", game._needle_reach(Rect2(0, 0, 200, 30)) == Vector2(176, 30) and game._needle_reach(Rect2(0, 0, 30, 200)) == Vector2(30, 176))
 	game.gravity_direction = Vector2.DOWN
 	game.pilot.set_gravity_direction(Vector2.DOWN)
 	game._reread_held_controls()

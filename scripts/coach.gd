@@ -16,7 +16,7 @@ const GESTURE_GUIDE: Script = preload("res://scripts/gesture_guide.gd")
 const BORDER_SCRIPT: GDScript = preload("res://scripts/stitch_border.gd")
 const SIZE: Vector2 = Vector2(1040, 220)
 # The gesture is drawn this much larger than on the guide page, so a thumb reads it at a glance.
-const GESTURE_SCALE: float = 1.3
+const GESTURE_SCALE: float = 1.15
 # How long a done step shows its tick before the next card comes in, and how long the last card stays.
 const PRAISE_SECONDS: float = 0.7
 const GOAL_SECONDS: float = 4.0
@@ -73,7 +73,7 @@ func _ready() -> void:
 	gesture.position = Vector2(46, (SIZE.y - gesture.size.y) * 0.5)
 	card.add_child(gesture)
 	# A small kicker (which lesson of how many), then the lesson in one or two lines under it.
-	counter = _label(Vector2(400, 22), Vector2(600, 36), 26, ACCENT, BOLD)
+	counter = _label(Vector2(400, 30), Vector2(600, 36), 28, ACCENT, BOLD)
 	line = _label(Vector2(400, 60), Vector2(600, 136), 46, INK, FONT)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tick = _label(Vector2(0, 0), SIZE, 62, Color("5f8b5a"), BOLD)

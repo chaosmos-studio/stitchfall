@@ -48,6 +48,7 @@ var run_time: float = 0.0
 var deaths: int = 0
 var shifts: int = 0
 var last_shift: float = -1.0
+var shift_waiting: bool = false
 var touch_starts: Dictionary[int, Dictionary] = {}
 var mobile_crouched: bool = false
 # The keys' screen push away from the surface last frame, and a push away or into it that was already held when
@@ -123,6 +124,11 @@ const SCREEN_DIRECTIONS: Dictionary[String, Vector2] = {
 # to run.
 const SLIDE_MIN: float = 48.0
 const SLIDE_RUN_BIAS: float = 1.15
+# How much of each end of a needle strip does no harm, in room units.
+const NEEDLE_MERCY: float = 12.0
+# The least time between two turns, in seconds. A tap that comes sooner waits for it, so a quick double tap turns
+# the room twice.
+const SHIFT_REST: float = 0.24
 # How far the view leans as the room turns, in radians, and where the runner's feet are from its middle.
 const TURN_LEAN: float = 0.03
 const FEET: float = 36.0
@@ -465,6 +471,7 @@ func _reread_held_controls() -> void:
 
 func _release_held_controls() -> void:
 	touch_starts.clear()
+	shift_waiting = false
 	mobile_crouched = false
 	key_away_held = false
 	key_stale_away = false
@@ -493,6 +500,8 @@ func _physics_process(_delta: float) -> void:
 	if not playing or finished or not is_instance_valid(pilot):
 		return
 	_steer_from_keys()
+	if shift_waiting and Time.get_ticks_msec() / 1000.0 - last_shift >= SHIFT_REST:
+		_shift(1)
 	world.gust_clock = pilot.environment_clock
 	_check_coach()
 	if world.door_open and not respawning and pilot.position.distance_to(exit_position) < 65.0:
@@ -587,7 +596,7 @@ func _load_level(index: int) -> void:
 	for popup_index: int in range(level["popups"].size()):
 		var popup: Dictionary = level["popups"][popup_index]
 		var rect: Rect2 = popup["rect"]
-		var needles: Area2D = _make_area(rect.get_center(), rect.size + Vector2(0, 14), 2)
+		var needles: Area2D = _make_area(rect.get_center(), _needle_reach(rect), 2)
 		needles.monitoring = false
 		needles.body_entered.connect(_on_hazard_body)
 		popup_areas.append(needles)
@@ -671,7 +680,6 @@ func _load_level(index: int) -> void:
 	world.exit_position = exit_position
 	world.popup_raised = popup_raised.duplicate()
 	hud.set_room_intro(level["name"])
-	hud.set_room_label(StitchfallLevels.chapter_name(index / StitchfallLevels.CHAPTER_ROOMS), index % StitchfallLevels.CHAPTER_ROOMS + 1, level["name"])
 	hud.set_next_room(index, level["name"])
 	hud.set_unravels(0)
 	hud.show_skip_hint(false)
@@ -695,8 +703,15 @@ func _add_wall(rect: Rect2, is_bridge: bool) -> void:
 		bridges.append(shape)
 
 
+# What a strip of needles really hurts: a little less than is drawn at each end, so brushing the last needle on the
+# way past is forgiven.
+func _needle_reach(rect: Rect2) -> Vector2:
+	var forgiven: Vector2 = Vector2(NEEDLE_MERCY, 0.0) if rect.size.x > rect.size.y else Vector2(0.0, NEEDLE_MERCY)
+	return rect.size - forgiven * 2.0
+
+
 func _add_hazard(rect: Rect2) -> void:
-	var area: Area2D = _make_area(rect.get_center(), rect.size + Vector2(0, 14), 2)
+	var area: Area2D = _make_area(rect.get_center(), _needle_reach(rect), 2)
 	area.body_entered.connect(_on_hazard_body)
 
 
@@ -729,6 +744,7 @@ func _make_area(pos: Vector2, size: Vector2, mask: int) -> Area2D:
 func _on_hazard_body(body: Node2D) -> void:
 	if body == pilot and playing and not respawning:
 		respawning = true
+		shift_waiting = false
 		pilot.control_enabled = false
 		pilot.velocity = Vector2.ZERO
 		pilot.set_physics_process(false)
@@ -912,8 +928,12 @@ func _update_door() -> void:
 
 func _shift(step: int) -> void:
 	var now: float = Time.get_ticks_msec() / 1000.0
-	if not playing or finished or now - last_shift < 0.24:
+	if not playing or finished or respawning:
 		return
+	if now - last_shift < SHIFT_REST:
+		shift_waiting = true
+		return
+	shift_waiting = false
 	last_shift = now
 	gravity_direction = gravity_direction.rotated(step * PI * 0.5).round()
 	phase = 1 - phase
@@ -1022,7 +1042,7 @@ func _on_next() -> void:
 	if level_index + 1 >= StitchfallLevels.count():
 		finished = true
 		print("STITCHFALL_WIN")
-		hud.show_finish(_format_time(run_time), shifts, deaths)
+		hud.show_finish(_format_time(run_time), shifts)
 		return
 	var chapter_next: bool = (level_index + 1) % StitchfallLevels.CHAPTER_ROOMS == 0
 	advancing = true
@@ -1142,6 +1162,7 @@ func _on_cloud_restore() -> void:
 
 # Dresses the room in what the wardrobe has on: the runner, its trail, the buttons and the fabric.
 func _apply_wardrobe() -> void:
+	hud.meter.button_colour = StitchfallLooks.find(progress.wear["button"])["colour"]
 	world.button_colour = StitchfallLooks.find(progress.wear["button"]).get("colour", Color("e4c77f"))
 	var fabric: Dictionary = StitchfallLooks.find(progress.wear["fabric"])
 	world.fabric_backdrop = -1 if progress.wear["fabric"] == StitchfallLooks.DEFAULTS["fabric"] else int(fabric.get("backdrop", 0))

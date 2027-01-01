@@ -15,7 +15,7 @@ var caption: String = ""
 var subcaption: String = ""
 var glyph: String = ""
 var cloth: Color = Color("f1e2c8")
-var ink: Color = Color("493a37")
+var ink: Color = Color("372926")
 var home_link: bool = false
 var pause_action: bool = false
 var level_tile: bool = false
@@ -362,6 +362,14 @@ func _draw_price_card(hovered: bool) -> void:
 
 
 func _draw_icon(center: Vector2, radius: float) -> void:
+	if glyph == "previous":
+		# Play's arrow, facing back: the page before, where "back" leaves the page.
+		glyph = "play"
+		draw_set_transform(center, PI, Vector2.ONE)
+		_draw_icon(Vector2.ZERO, radius)
+		draw_set_transform(Vector2.ZERO)
+		glyph = "previous"
+		return
 	var extra_index: int = EXTRA_GLYPHS.find(glyph)
 	if extra_index >= 0:
 		var extra_cell: Vector2 = Vector2(float(EXTRA_ICONS.get_width()) / 4.0, float(EXTRA_ICONS.get_height()) / 3.0)
