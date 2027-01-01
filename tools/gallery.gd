@@ -59,7 +59,17 @@ func _ready() -> void:
 	host.add_child(game)
 	game._load_level(room)
 	game._on_begin()
+	var shots: PackedInt32Array = PackedInt32Array()
+	for frame: int in steps:
+		if steps[frame].has("shot") or steps[frame].has("snap"):
+			shots.append(frame)
 	for frame: int in range(last + 1):
+		# Only the frames just before a picture are drawn, which makes a long route quick without a GPU. This needs
+		# --fixed-fps, and has to go if the game gets GPU particles.
+		var drawn: bool = false
+		for taken: int in shots:
+			drawn = drawn or (frame >= taken - 5 and frame <= taken)
+		RenderingServer.render_loop_enabled = drawn
 		StitchfallRoute.apply(game, steps, frame)
 		for step: String in steps.get(frame, PackedStringArray()):
 			if step == "levels":
