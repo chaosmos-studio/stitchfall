@@ -24,7 +24,7 @@ const SEWING_ROOMS: PackedStringArray = ["linen", "pins", "unpinned", "seams", "
 const FELT_TINTS: Dictionary[String, Color] = {
 	"linen": Color("8e9c72"), "pins": Color("c46a58"), "unpinned": Color("7590a3"), "seams": Color("4f7e7b"),
 	"moths": Color("8b78a6"), "patch": Color("a7794c"), "water": Color("5f8f95"), "dunes": Color("b48552"),
-	"canopy": Color("6d8a5c"), "night": Color("6c71a0"), "rain": Color("6a948c"), "frost": Color("8aa3b6"),
+	"canopy": Color("6d8a5c"), "night": Color("a3a9dc"), "rain": Color("6a948c"), "frost": Color("8aa3b6"),
 }
 # The grass along a floor, tinted for the chapters that grow any.
 const GRASS_TINTS: Dictionary[String, Color] = {
@@ -69,7 +69,10 @@ const NEEDLE_SCALE: float = 0.3
 const NEEDLE_BAND_TOP: float = 112.0
 const NEEDLE_BAND_BOTTOM: float = 152.0
 const NEEDLE_SINK: float = 4.0
-const NEEDLE_OUTLINE: float = 3.0
+const NEEDLE_OUTLINE: float = 5.0
+# Needles must be seen on pale linen and on the night quilt, so they get a dark edge and a brighter steel.
+const NEEDLE_EDGE: Color = Color("2f2523")
+const NEEDLE_SHINE: Color = Color(1.35, 1.38, 1.42)
 const TRACK_SCALE: float = 0.3
 const TRACK_OVERHANG: float = 24.0
 const FLOWER_POP_TIME: float = 0.55
@@ -77,6 +80,11 @@ const CONFETTI_COUNT: int = 70
 const CONFETTI_LIFE: float = 1.8
 const CONFETTI_FALL: float = 900.0
 const INK: Color = Color("493a37")
+# The light on the painting as a chapter's five rooms go by, from morning to dusk. Every other room also sees the
+# painting from its other side, so the same room five times never looks the same twice.
+const LIGHTS: Array[Color] = [Color("ffffff"), Color("fff6e4"), Color("fdeacb"), Color("f8dac6"), Color("d8cbdd")]
+# The quiet rim that lifts a button off whatever painting is behind it.
+const BUTTON_RIM: float = 2.5
 const THREAD: Color = Color("f9e9ca")
 const RUST: Color = Color("b45d4c")
 const TEAL: Color = Color("618d86")
@@ -256,9 +264,15 @@ func _draw_backdrop() -> void:
 	var cover: float = maxf(view.size.x / art.x, view.size.y / art.y)
 	var drawn: Vector2 = art * cover
 	var spare: Vector2 = drawn - view.size
+	var number: int = int(level.get("number", 0))
+	var light: Color = LIGHTS[number % LIGHTS.size()]
 	# A wide margin first, in case the camera is ever off its fitted place, then the fitted picture.
-	draw_texture_rect(painting, view.grow(view.size.x * 0.5), false, Color(1, 1, 1, 1))
-	draw_texture_rect(painting, Rect2(view.position - Vector2(spare.x * 0.5, spare.y * BACKDROP_TOP_CROP), drawn), false)
+	draw_texture_rect(painting, view.grow(view.size.x * 0.5), false, light)
+	var placed: Rect2 = Rect2(view.position - Vector2(spare.x * 0.5, spare.y * BACKDROP_TOP_CROP), drawn)
+	if number % 2 == 1:
+		# A negative width draws the picture mirrored in the same place.
+		placed.size.x = -placed.size.x
+	draw_texture_rect(painting, placed, false, light)
 
 
 func _draw_chamber() -> void:
@@ -396,11 +410,20 @@ func _draw_bridge(bridge: Rect2) -> void:
 		var along: Vector2 = Vector2(bridge.size.x * 0.5 - 10.0, 0) if bridge.size.x > bridge.size.y else Vector2(0, bridge.size.y * 0.5 - 10.0)
 		draw_line(middle - along, middle + along, Color(Color("fff2c8"), glow), 3.0, true)
 	else:
-		var dash: Color = Color(Color("e8b45c"), 0.55)
-		_draw_stitches(bridge.position, Vector2(bridge.end.x, bridge.position.y), dash, 14.0)
-		_draw_stitches(Vector2(bridge.position.x, bridge.end.y), bridge.end, dash, 14.0)
-		_draw_stitches(bridge.position, Vector2(bridge.position.x, bridge.end.y), dash, 14.0)
-		_draw_stitches(Vector2(bridge.end.x, bridge.position.y), bridge.end, dash, 14.0)
+		draw_rect(bridge, Color("fff3d6", 0.2))
+		for shade: bool in [true, false]:
+			var drop: Vector2 = Vector2(1.5, 2.0) if shade else Vector2.ZERO
+			_draw_outline(Rect2(bridge.position + drop, bridge.size), Color(INK, 0.5) if shade else Color("ffd98a"))
+
+
+# A dashed box, the way tacking stitches mark where cloth will go.
+func _draw_outline(box: Rect2, color: Color) -> void:
+	var across: Vector2 = Vector2(box.size.x, 0)
+	var down: Vector2 = Vector2(0, box.size.y)
+	for line: Array in [[box.position, across], [box.position + down, across], [box.position, down], [box.position + across, down]]:
+		var from: Vector2 = line[0]
+		var span: Vector2 = line[1]
+		_draw_stitches(from, from + span, color, 14.0, 3.0)
 
 
 # Steel needles sewn into a band, tips along dir. The art points up, so it is turned to face dir with its
@@ -417,8 +440,8 @@ func _draw_needles(area: Rect2, dir: Vector2, rise: float) -> void:
 		var src: Rect2 = Rect2(0, 0, NEEDLES_RAISED.get_width(), NEEDLE_BAND_TOP)
 		var dest: Rect2 = Rect2(-length * 0.5, band_y - tall, length, tall)
 		for side: float in [-NEEDLE_OUTLINE, NEEDLE_OUTLINE]:
-			_tile(NEEDLES_RAISED, src, Rect2(dest.position + Vector2(side, 0), dest.size), false, Color(INK, 0.45))
-		_tile(NEEDLES_RAISED, src, dest, false)
+			_tile(NEEDLES_RAISED, src, Rect2(dest.position + Vector2(side, 0), dest.size), false, Color(NEEDLE_EDGE, 0.9))
+		_tile(NEEDLES_RAISED, src, dest, false, NEEDLE_SHINE)
 	var band: Texture2D = NEEDLES_RAISED if rise > 0.98 else NEEDLES_FLAT
 	_tile(band, Rect2(0, NEEDLE_BAND_TOP, band.get_width(), band_height), Rect2(-length * 0.5, band_y, length, band_height), false)
 	draw_set_transform(Vector2.ZERO)
@@ -518,24 +541,35 @@ func _draw_confetti() -> void:
 
 func _draw_shard(point: Vector2, index: int) -> void:
 	var center: Vector2 = point + Vector2(0, sin(time * 4.4 + index * 1.7) * 3.0)
-	draw_circle(center, 36.0, Color(button_colour, 0.25))
+	draw_circle(center, 38.0, Color("fff6df", 0.34))
 	for spoke: int in range(8):
 		var angle: float = float(spoke) * TAU / 8.0 + time * 0.25
-		draw_line(center + Vector2.from_angle(angle) * 27.0, center + Vector2.from_angle(angle) * 35.0, Color(button_colour, 0.78), 2.0, true)
+		draw_line(center + Vector2.from_angle(angle) * 27.0, center + Vector2.from_angle(angle) * 35.0, Color("fff6df", 0.95), 2.5, true)
 	# The cream button from the sheet, tinted the wardrobe's colour, the sheet's cell a little larger than the
 	# button it holds.
 	var cell: float = BUTTON_SIZE * BUTTON_CELL.size.x / 200.0
+	draw_circle(center + Vector2(0, 1.5), BUTTON_SIZE * 0.5 + BUTTON_RIM, INK, true, -1.0, true)
 	draw_texture_rect_region(BUTTONS, Rect2(center - Vector2.ONE * cell * 0.5 + Vector2(2, 4), Vector2.ONE * cell), BUTTON_CELL, Color(0, 0, 0, 0.22))
-	draw_texture_rect_region(BUTTONS, Rect2(center - Vector2.ONE * cell * 0.5, Vector2.ONE * cell), BUTTON_CELL, button_colour.lightened(0.15))
+	draw_texture_rect_region(BUTTONS, Rect2(center - Vector2.ONE * cell * 0.5, Vector2.ONE * cell), BUTTON_CELL, button_colour.lightened(0.1))
 
 
 func _draw_pad(pos: Vector2) -> void:
-	var color: Color = TEAL if pad_armed else Color("b39475")
-	draw_rect(Rect2(pos.x - 58, pos.y - 12, 116, 28), INK)
-	draw_rect(Rect2(pos.x - 54, pos.y - 10, 108, 22), color)
-	_draw_stitches(pos + Vector2(-49, -4), pos + Vector2(49, -4), THREAD, 12.0)
-	for x: int in [-31, 0, 31]:
-		draw_circle(pos + Vector2(x, 4), 3.0, Color("f3dfbb"))
+	# The patch's own place, tacked out in thread on the surface the pad lies on, so the two are seen to belong.
+	var chamber: Rect2 = level["chamber"]
+	var hangs: bool = pos.y < chamber.get_center().y
+	var surface: float = StitchfallLevels.CEILING_Y if hangs else StitchfallLevels.FLOOR_Y
+	var away: float = 1.0 if hangs else -1.0
+	var side: float = StitchfallCargo.SIDE
+	var place: Rect2 = Rect2(pos.x - side * 0.5, surface if hangs else surface - side, side, side)
+	if not pad_armed:
+		draw_rect(place, Color("fff3d6", 0.24))
+		for shade: bool in [true, false]:
+			var drop: Vector2 = Vector2(1.5, 2.0) if shade else Vector2.ZERO
+			_draw_outline(Rect2(place.position + drop, place.size), Color(INK, 0.5) if shade else StitchfallCargo.CLOTH.lightened(0.25))
+	var strip: Rect2 = Rect2(pos.x - 62.0, surface - (4.0 if hangs else 10.0), 124.0, 14.0)
+	_draw_felt(Rect2(strip.position, strip.size), TEAL.lightened(0.15) if pad_armed else StitchfallCargo.CLOTH, Vector2.ZERO)
+	if pad_armed:
+		draw_circle(Vector2(pos.x, surface + away * side * 0.5), side * 0.8, Color("ffd27a", 0.16 + 0.05 * sin(time * 3.0)))
 
 
 # The zipper pocket: shut while buttons are missing, then unzipped and glowing from inside, breathing a little so
@@ -606,11 +640,11 @@ func _draw_shift_seam() -> void:
 		draw_line(point - tangent * 6.0, point + tangent * 6.0, Color(0.32, 0.47, 0.43, fade), 2.0, true)
 
 
-func _draw_stitches(from: Vector2, to: Vector2, color: Color, spacing: float) -> void:
+func _draw_stitches(from: Vector2, to: Vector2, color: Color, spacing: float, width: float = 2.0) -> void:
 	var length: float = from.distance_to(to)
 	if length < 1.0:
 		return
 	var direction: Vector2 = (to - from) / length
 	for index: int in range(int(length / spacing)):
 		var start: Vector2 = from + direction * (float(index) * spacing)
-		draw_line(start, start + direction * minf(spacing * 0.52, length - float(index) * spacing), color, 2.0, true)
+		draw_line(start, start + direction * minf(spacing * 0.52, length - float(index) * spacing), color, width, true)
