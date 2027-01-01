@@ -7,8 +7,11 @@ extends RefCounted
 const NAME: String = "Rainline"
 const LINE: String = "The rain keeps its own time."
 const ZONE: Rect2 = Rect2(360, 280, 1200, 580)
-const ISLAND_X: float = 830.0
-const ISLAND_END: float = 1000.0
+const ISLAND_X: float = 815.0
+const ISLAND_END: float = 1012.0
+# Where the first strip starts and the second ends, a little short of the widest calm jump, so a thumb has room to be late.
+const STRIP_X: float = 672.0
+const STRIP_END: float = 1138.0
 const PIN_FLOOR: float = StitchfallLevels.FLOOR_Y - 30.0
 # The naive runs: the first jump in a gust, waiting out the gust on a patch, a calm jump at the wide strip, a
 # calm leap off the wall, and waiting on the floor patch for the gust.
@@ -43,8 +46,8 @@ const ROUTES: Array[Dictionary] = [
 
 static func build(index: int) -> Dictionary:
 	var room: Dictionary = StitchfallLevels.screen_base()
-	var floor_strips: Array[Dictionary] = [StitchfallLevels.floor_needles(660, ISLAND_X), StitchfallLevels.floor_needles(ISLAND_END, 1150)]
-	var ceiling_strips: Array[Dictionary] = [StitchfallLevels.ceiling_needles(660, ISLAND_X), StitchfallLevels.ceiling_needles(ISLAND_END, 1150)]
+	var floor_strips: Array[Dictionary] = [StitchfallLevels.floor_needles(STRIP_X, ISLAND_X), StitchfallLevels.floor_needles(ISLAND_END, STRIP_END)]
+	var ceiling_strips: Array[Dictionary] = [StitchfallLevels.ceiling_needles(STRIP_X, ISLAND_X), StitchfallLevels.ceiling_needles(ISLAND_END, STRIP_END)]
 	var home: Vector2 = Vector2(420, StitchfallLevels.ZIP_CEILING.y)
 	room.merge({
 		"backdrop": 8,
@@ -70,8 +73,8 @@ static func build(index: int) -> Dictionary:
 				"par": 17.0,
 				"accent": Color("6aa86f"),
 				"exit": home,
-				"spikes": floor_strips + [StitchfallLevels.ceiling_needles(660, 1150)],
-				"fray_ledges": [{"rect": Rect2(ISLAND_X, StitchfallLevels.CEILING_Y + 28.0, ISLAND_END - ISLAND_X, 28.0), "delay": 0.6}],
+				"spikes": floor_strips + [StitchfallLevels.ceiling_needles(STRIP_X, STRIP_END)],
+				"fray_ledges": [{"rect": Rect2(ISLAND_X, StitchfallLevels.CEILING_Y + 28.0, ISLAND_END - ISLAND_X, 28.0), "delay": 0.75}],
 				"pins": [Vector2(1440, PIN_FLOOR)],
 				"shards": [Vector2(745, 715), Vector2(1080, 440)],
 			}, true)
@@ -82,7 +85,7 @@ static func build(index: int) -> Dictionary:
 				"par": 18.0,
 				"accent": Color("c9a24a"),
 				"exit": home,
-				"spikes": [StitchfallLevels.floor_needles(660, ISLAND_X), StitchfallLevels.floor_needles(ISLAND_END, 1270)] + ceiling_strips,
+				"spikes": [StitchfallLevels.floor_needles(STRIP_X, ISLAND_X), StitchfallLevels.floor_needles(ISLAND_END, 1270)] + ceiling_strips,
 				"shards": [Vector2(745, 715), Vector2(1080, 425)],
 			}, true)
 		3:
@@ -93,7 +96,7 @@ static func build(index: int) -> Dictionary:
 				"par": 18.0,
 				"accent": Color("8a6fc4"),
 				"exit": home,
-				"spikes": [StitchfallLevels.floor_needles(660, 1560), StitchfallLevels.ceiling_needles(560, 740), StitchfallLevels.ceiling_needles(ISLAND_END, 1150)],
+				"spikes": [StitchfallLevels.floor_needles(STRIP_X, 1560), StitchfallLevels.ceiling_needles(580, 725), StitchfallLevels.ceiling_needles(ISLAND_END, STRIP_END)],
 				"shards": [Vector2(700, 569), Vector2(1300, 340)],
 			}, true)
 		4:
@@ -104,10 +107,10 @@ static func build(index: int) -> Dictionary:
 				"par": 18.0,
 				"accent": Color("c46f6f"),
 				"exit": home,
-				"spikes": [StitchfallLevels.floor_needles(660, 1270), StitchfallLevels.ceiling_needles(660, 1150)],
+				"spikes": [StitchfallLevels.floor_needles(STRIP_X, 1270), StitchfallLevels.ceiling_needles(STRIP_X, STRIP_END)],
 				"fray_ledges": [
-					{"rect": Rect2(ISLAND_X, 790, ISLAND_END - ISLAND_X, 28.0), "delay": 0.6},
-					{"rect": Rect2(ISLAND_X, StitchfallLevels.CEILING_Y + 28.0, ISLAND_END - ISLAND_X, 28.0), "delay": 0.6},
+					{"rect": Rect2(ISLAND_X, 790, ISLAND_END - ISLAND_X, 28.0), "delay": 0.75},
+					{"rect": Rect2(ISLAND_X, StitchfallLevels.CEILING_Y + 28.0, ISLAND_END - ISLAND_X, 28.0), "delay": 0.75},
 				],
 				"flowers": [{"pos": Vector2(1340, StitchfallLevels.STAND_FLOOR - 10.0), "gravity": Vector2.DOWN}],
 				"shards": [Vector2(745, 700), Vector2(1150, 640), Vector2(1080, 440)],

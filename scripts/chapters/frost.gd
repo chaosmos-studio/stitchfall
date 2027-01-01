@@ -43,11 +43,11 @@ const ROUTES: Array[Dictionary] = [
 
 static func build(index: int) -> Dictionary:
 	var room: Dictionary = StitchfallLevels.screen_base()
-	var pit: Dictionary = StitchfallLevels.floor_needles(640, 1300)
+	var pit: Dictionary = StitchfallLevels.floor_needles(650, 1285)
 	var home: Vector2 = Vector2(420, StitchfallLevels.ZIP_FLOOR.y)
-	var near_strip: Dictionary = StitchfallLevels.ceiling_needles(540, 660)
-	var far_strip: Dictionary = StitchfallLevels.ceiling_needles(1100, 1260)
-	var corner: Dictionary = {"rect": Rect2(StitchfallLevels.LEFT_X, StitchfallLevels.CEILING_Y, 28.0, 140.0), "dir": Vector2.RIGHT}
+	var near_strip: Dictionary = StitchfallLevels.ceiling_needles(552, 648)
+	var far_strip: Dictionary = StitchfallLevels.ceiling_needles(1115, 1245)
+	var corner: Dictionary = {"rect": Rect2(StitchfallLevels.LEFT_X, StitchfallLevels.CEILING_Y, 28.0, 118.0), "dir": Vector2.RIGHT}
 	room.merge({
 		"backdrop": 9,
 		"environment": "frost",
