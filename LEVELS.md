@@ -28,6 +28,7 @@ Players also call it unfair and rage-inducing. Stitchfall should keep the surpri
 ## Stitchfall's rules for a room
 
 - **Seen whole.** A screen room is 1260 by 640, and the camera never moves. It is fitted to the screen as large as the HUD allows, so its inside is always wholly in view (`fit_zoom` in `scripts/level_data.gd`, and MATH.md, Fitting a room to a phone).
+- **Near misses are forgiven.** The last 12 px at each end of a needle strip do no harm (`NEEDLE_MERCY`), and a second tap that comes too soon after a turn waits for it instead of being lost (`SHIFT_REST`).
 - **One prank, and a tell.** Every trap is fair on a second look: pop-up needles show their eyes in the cloth, a zipper that runs is sewn on a visible track. The first death should make you laugh, the second try should work.
 - **The buttons are the clue.** Where a button sits says which way to go: on the ceiling, in mid-air, on a wall. No room explains itself in words.
 - **A name, not an instruction.** The intro card shows only the room's name, like "Same Room" or "Nothing New".
@@ -141,6 +142,8 @@ The tools play a chapter before it joins, by its id and room number:
 godot --headless --path . -s res://tools/route.gd -- seams/2 "0:+move_right,40:shift,55:shift" 600   # where the runner goes
 godot --headless --path . -s res://tools/prove.gd -- seams                                          # every check the tests make
 DISPLAY=:0 godot --path . --fixed-fps 60 res://tools/gallery.tscn -- seams_2 seams/2 "1:shot"       # a picture of the room
+godot --headless --fixed-fps 60 --path . -s res://tools/robots.gd -- 15 19 10                       # do lazy habits win, 10 s a try
+godot --headless --fixed-fps 60 --path . -s res://tools/robots.gd -- 15 19 10 shaky                 # the routes with uneven thumbs
 ```
 
 Numbers worth knowing, all at 60 physics frames a second:

@@ -42,7 +42,7 @@ const CEILING_BUTTON: float = StitchfallLevels.STAND_CEILING + 6.0
 static func build(index: int) -> Dictionary:
 	var room: Dictionary = StitchfallLevels.screen_base()
 	room.merge({"backdrop": 6, "environment": "forest", "environment_zone": DRAFT, "start": HOME_START, "exit": HOME_ZIP}, true)
-	var pit: Dictionary = StitchfallLevels.floor_needles(830, 1070)
+	var pit: Dictionary = StitchfallLevels.floor_needles(842, 1058)
 	match index:
 		0:
 			# Ridden slowly the canopy delivers the runner to the ceiling. Jumped into at a run, it carries
@@ -62,7 +62,7 @@ static func build(index: int) -> Dictionary:
 				"name": "Treetops",
 				"par": 13.0,
 				"accent": Color("4f8a50"),
-				"spikes": [pit, StitchfallLevels.floor_needles(1140, 1560)],
+				"spikes": [pit, StitchfallLevels.floor_needles(1155, 1560)],
 				"pins": [Vector2(1330, PIN_FLOOR)],
 				"shards": [Vector2(950, CEILING_BUTTON), Vector2(1470, CEILING_BUTTON)],
 			}, true)

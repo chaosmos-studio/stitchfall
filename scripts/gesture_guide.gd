@@ -30,19 +30,21 @@ func _draw() -> void:
 	var hand: Vector2 = middle
 	match kind:
 		"move":
-			_draw_path(middle + Vector2(-126, 22), middle + Vector2(126, 22))
-			hand += Vector2(lerpf(-113.0, 113.0, travel), 23)
-			_draw_arrow(middle + Vector2(141, 22), Vector2.RIGHT)
-			_draw_arrow(middle + Vector2(-141, 22), Vector2.LEFT)
+			_draw_path(middle + Vector2(-112, -22), middle + Vector2(112, -22))
+			hand += Vector2(lerpf(-98.0, 98.0, travel), -21)
+			_draw_arrow(middle + Vector2(127, -22), Vector2.RIGHT)
+			_draw_arrow(middle + Vector2(-127, -22), Vector2.LEFT)
 		"jump":
-			_draw_path(middle + Vector2(0, 55), middle + Vector2(0, -45))
-			hand += Vector2(0, lerpf(53.0, -43.0, travel))
+			_draw_path(middle + Vector2(0, 14), middle + Vector2(0, -48))
+			hand += Vector2(0, lerpf(6.0, -43.0, travel))
 			_draw_arrow(middle + Vector2(0, -61), Vector2.UP)
 		"crouch":
-			_draw_path(middle + Vector2(0, -46), middle + Vector2(0, 53))
-			hand += Vector2(0, lerpf(-44.0, 51.0, travel))
-			_draw_arrow(middle + Vector2(0, 67), Vector2.DOWN)
+			_draw_path(middle + Vector2(-46, -48), middle + Vector2(-46, 30))
+			hand += Vector2(0, lerpf(-44.0, 6.0, travel))
+			_draw_arrow(middle + Vector2(-46, 48), Vector2.DOWN)
 		"shift":
+			middle.y -= 14.0
+			hand = middle
 			var radius: float = 36.0 + 22.0 * (1.0 - absf(beat * 2.0 - 1.0))
 			draw_arc(middle, radius, 0, TAU, 48, Color(THREAD, 0.6), 3.0, true)
 			draw_arc(middle, 64.0, -PI * 0.45, PI * 0.03, 18, INK, 3.0, true)

@@ -1,6 +1,11 @@
 class_name StitchfallCargo
 extends RigidBody2D
 
+const PATCH: Texture2D = preload("res://assets/art/linen_icon_patch.png")
+const CLOTH: Color = Color("d8785f")
+# The patch's side as drawn, in room units. Its body is 68.
+const SIDE: float = 76.0
+
 var gravity_direction: Vector2 = Vector2.DOWN
 # Where an unravel puts it back, the way a pin goes back: its start, until a flower saves where it is now.
 var start: Vector2 = Vector2.ZERO
@@ -35,18 +40,11 @@ func _physics_process(_delta: float) -> void:
 	apply_central_force(gravity_direction * 1050.0 * mass)
 
 
+# A stuffed square of the same felt as the Home patches, with a button sewn through its middle.
 func _draw() -> void:
-	draw_rect(Rect2(-42, -39, 84, 84), Color("5d4b40", 0.22))
-	draw_rect(Rect2(-39, -39, 78, 78), Color("493a37"))
-	draw_rect(Rect2(-35, -35, 70, 70), Color("bd9778"))
-	draw_rect(Rect2(-29, -29, 58, 58), Color("cba98b"))
-	for x: int in range(-26, 28, 13):
-		draw_line(Vector2(x, -32), Vector2(x + 6, -32), Color("f7e8c9"), 2.0, true)
-		draw_line(Vector2(x, 32), Vector2(x + 6, 32), Color("f7e8c9"), 2.0, true)
-	for y: int in range(-25, 28, 13):
-		draw_line(Vector2(-32, y), Vector2(-32, y + 6), Color("f7e8c9"), 2.0, true)
-		draw_line(Vector2(32, y), Vector2(32, y + 6), Color("f7e8c9"), 2.0, true)
-	draw_colored_polygon(PackedVector2Array([Vector2(-17, -22), Vector2(17, -22), Vector2(21, 0), Vector2(0, 22), Vector2(-21, 0)]), Color("ad6654"))
-	draw_line(Vector2(-12, -15), Vector2(11, 14), Color("f7e8c9"), 2.0, true)
-	draw_line(Vector2(11, -15), Vector2(-12, 14), Color("f7e8c9"), 2.0, true)
-	draw_circle(Vector2.ZERO, 5.0, Color("e4c883"))
+	var art: Rect2 = Rect2(-SIDE * 0.5 - 4.0, -SIDE * 0.5 - 4.0, SIDE + 8.0, SIDE + 8.0)
+	draw_texture_rect(PATCH, Rect2(art.position + Vector2(4, 7), art.size), false, Color(0, 0, 0, 0.26))
+	draw_texture_rect(PATCH, art.grow(2.0), false, Color("3f302c"))
+	draw_texture_rect(PATCH, art, false, CLOTH)
+	draw_circle(Vector2(1, 3), 17.0, Color(0, 0, 0, 0.24), true, -1.0, true)
+	draw_texture_rect_region(StitchfallWorldView.BUTTONS, Rect2(-20, -20, 40, 40), StitchfallWorldView.BUTTON_CELL)

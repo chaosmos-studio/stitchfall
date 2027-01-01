@@ -35,5 +35,7 @@ static func play(host: Node, done: Callable, muted: bool = false) -> void:
 	intro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	intro.finished.connect(func() -> void:
 		layer.queue_free()
+		# The opening draws its letters at many large sizes, and the font would keep every one for good.
+		ChaosmosWordmark.FONT.clear_cache()
 		print("STITCHFALL_INTRO_DONE")
 		done.call())

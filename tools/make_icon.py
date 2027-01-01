@@ -5,14 +5,14 @@
 
 mobile_icon.png is the full square icon: assets/branding/icon.png and Google Play's 512 icon come from it.
 adaptive_foreground.png (the runner on the patch, transparent) and adaptive_background.png (seamless felt) are
-Android's adaptive icon layers. The web build's favicons go in web/icons/, which Godot never imports. It also
-writes build/logo/icon_masks.png, the adaptive icon under the shapes phones cut it to and the full icon at
-launcher size, to look at.
+Android's adaptive icon layers, and adaptive_monochrome.png, made from the foreground, is its themed icon. The web
+build's favicons go in web/icons/, which Godot never imports. It also writes build/logo/icon_masks.png, the
+adaptive icon under the shapes phones cut it to and the full icon at launcher size, to look at.
 """
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "assets/branding/source"
@@ -41,6 +41,14 @@ def masks(art: Image.Image, background: Image.Image, foreground: Image.Image) ->
     return out
 
 
+def monochrome(foreground: Image.Image) -> Image.Image:
+    """Android's themed icon: the same art as one white layer, its dark thread thin and its pale linen solid."""
+    light = foreground.convert("L").point(lambda value: round(255 * (0.12 + 0.88 * min(max((value - 71) / 113, 0.0), 1.0))))
+    out = Image.new("RGBA", foreground.size, "white")
+    out.putalpha(ImageChops.multiply(foreground.getchannel("A"), light))
+    return out
+
+
 def main() -> None:
     art = Image.open(SOURCE / "mobile_icon.png").convert("RGB").resize((SIZE, SIZE), Image.LANCZOS)
     art.save(ROOT / "assets/branding/icon.png", optimize=True)
@@ -50,6 +58,7 @@ def main() -> None:
     background.save(ROOT / "assets/branding/adaptive_background.png", optimize=True)
     foreground = Image.open(SOURCE / "adaptive_foreground.png").convert("RGBA").resize((ADAPTIVE, ADAPTIVE), Image.LANCZOS)
     foreground.save(ROOT / "assets/branding/adaptive_foreground.png", optimize=True)
+    monochrome(foreground).save(ROOT / "assets/branding/adaptive_monochrome.png", optimize=True)
     web = ROOT / "web/icons"
     web.mkdir(exist_ok=True)
     (web / ".gdignore").touch()
@@ -59,6 +68,7 @@ def main() -> None:
     masks(art, background, foreground).save(ROOT / "build/logo/icon_masks.png")
     for path in ("assets/branding/icon.png", "assets/store/play_store_icon_512.png",
                  "assets/branding/adaptive_background.png", "assets/branding/adaptive_foreground.png",
+                 "assets/branding/adaptive_monochrome.png",
                  *(f"web/icons/{name}" for name in WEB_ICONS), "build/logo/icon_masks.png"):
         print(ROOT / path)
 

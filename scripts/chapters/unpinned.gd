@@ -32,7 +32,7 @@ const ROUTES: Array[Dictionary] = [
 static func build(index: int) -> Dictionary:
 	var room: Dictionary = StitchfallLevels.screen_base()
 	room.merge({"backdrop": 2}, true)
-	var pit: Dictionary = StitchfallLevels.floor_needles(640, 1260)
+	var pit: Dictionary = StitchfallLevels.floor_needles(650, 1245)
 	match index:
 		0:
 			room.merge({
@@ -40,7 +40,7 @@ static func build(index: int) -> Dictionary:
 				"par": 5.0,
 				"accent": Color("5f9b74"),
 				"spikes": [pit],
-				"fray_ledges": [{"rect": Rect2(780, PATCH_Y, 320, 28), "delay": 0.9}],
+				"fray_ledges": [{"rect": Rect2(768, PATCH_Y, 340, 28), "delay": 0.9}],
 				"shards": [Vector2(560, StitchfallLevels.STAND_FLOOR), Vector2(940, 700)],
 			}, true)
 		1:
@@ -79,7 +79,7 @@ static func build(index: int) -> Dictionary:
 				"spikes": [pit],
 				"start": Vector2(470, StitchfallLevels.STAND_FLOOR),
 				"exit": Vector2(420, StitchfallLevels.ZIP_FLOOR.y),
-				"fray_ledges": [{"rect": Rect2(780, PATCH_Y, 320, 28), "delay": 0.9}],
+				"fray_ledges": [{"rect": Rect2(768, PATCH_Y, 340, 28), "delay": 0.9}],
 				"shards": [Vector2(1430, StitchfallLevels.STAND_FLOOR)],
 			}, true)
 		4:
@@ -92,7 +92,7 @@ static func build(index: int) -> Dictionary:
 				"spikes": [pit, StitchfallLevels.ceiling_needles(680, 860), StitchfallLevels.ceiling_needles(1100, 1320)],
 				"walls": StitchfallLevels.screen_frame() + [Rect2(900, 740, 160, 28)],
 				"fray_ledges": [
-					{"rect": Rect2(720, PATCH_Y, 140, 28), "delay": 0.35},
+					{"rect": Rect2(716, PATCH_Y, 148, 28), "delay": 0.45},
 					{"rect": Rect2(1100, PATCH_Y, 160, 28), "delay": 0.05},
 				],
 				"flowers": [{"pos": Vector2(950, 686), "gravity": Vector2.DOWN}],

@@ -1,6 +1,15 @@
 class_name ButtonMeter
 extends Control
 
+# The room's buttons on a small linen card: an empty stitched ring for each one still out there, and the button itself,
+# in the wardrobe's colour, once it is picked up.
+
+const INK: Color = Color("493a37")
+# How far apart the buttons sit, how much card is left past the first and last, and a button's size.
+const STEP: float = 55.0
+const ENDS: float = 79.0
+const BUTTON: float = 40.0
+
 var collected: int = 0
 # Standing up in a side rail, the buttons run down rather than across.
 var vertical: bool = false
@@ -8,6 +17,7 @@ var vertical: bool = false
 var banked: int = 0
 var total: int = 3
 var biome: int = 0
+var button_colour: Color = Color("e4c77f")
 var age: float = 0.0
 # Set to 1 when a flower banks buttons, and dies away: the sewn buttons swell for a moment.
 var pulse: float = 0.0
@@ -15,13 +25,19 @@ var pulse: float = 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	age += delta
 	pulse = move_toward(pulse, 0.0, delta * 3.0)
 	queue_redraw()
+
+
+# How long the card is for the room's buttons.
+func length() -> float:
+	return ENDS + STEP * float(maxi(total, 1) - 1)
 
 
 func _palette() -> Array[Color]:
@@ -43,47 +59,31 @@ func _palette() -> Array[Color]:
 
 func _draw() -> void:
 	var colors: Array[Color] = _palette()
-	var patch: PackedVector2Array = PackedVector2Array([
-		Vector2(5, 11), Vector2(18, 5), Vector2(size.x - 17, 7),
-		Vector2(size.x - 5, 17), Vector2(size.x - 8, size.y - 12),
-		Vector2(size.x - 20, size.y - 4), Vector2(14, size.y - 6),
-		Vector2(5, size.y - 17),
-	])
-	draw_colored_polygon(patch, Color("463c36", 0.23))
-	var front: PackedVector2Array = PackedVector2Array([
-		Vector2(4, 6), Vector2(17, 1), Vector2(size.x - 18, 3),
-		Vector2(size.x - 4, 12), Vector2(size.x - 8, size.y - 17),
-		Vector2(size.x - 18, size.y - 8), Vector2(13, size.y - 9),
-		Vector2(4, size.y - 20),
-	])
-	draw_colored_polygon(front, colors[0])
-	draw_polyline(front, colors[1], 2.0, true)
-	draw_line(front[7], front[0], colors[1], 2.0, true)
-	if vertical:
-		for y: int in range(28, int(size.y - 17), 15):
-			draw_line(Vector2(11, y), Vector2(11, y + 7), colors[1], 1.6, true)
-			draw_line(Vector2(size.x - 18, y), Vector2(size.x - 18, y + 7), colors[1], 1.6, true)
-	else:
-		for x: int in range(28, int(size.x - 17), 15):
-			draw_line(Vector2(x, 11), Vector2(x + 7, 11), colors[1], 1.6, true)
-			draw_line(Vector2(x, size.y - 18), Vector2(x + 7, size.y - 18), colors[1], 1.6, true)
+	var card: StyleBoxFlat = StyleBoxFlat.new()
+	card.bg_color = colors[0]
+	card.border_color = colors[1]
+	card.set_border_width_all(2)
+	card.set_corner_radius_all(26)
+	card.shadow_color = Color("45372f", 0.2)
+	card.shadow_size = 4
+	card.shadow_offset = Vector2(2, 4)
+	draw_style_box(card, Rect2(Vector2.ZERO, size))
 	for index: int in range(total):
-		var step: float = 45.0 + float(index) * 55.0
-		var center: Vector2 = Vector2(size.x * 0.49, step) if vertical else Vector2(step, size.y * 0.49)
-		var held: bool = index < collected
+		var along: float = ENDS * 0.5 + float(index) * STEP
+		var center: Vector2 = Vector2(size.x * 0.5, along) if vertical else Vector2(along, size.y * 0.5)
+		if index >= collected:
+			_draw_ring(center, colors[2])
+			continue
 		var sewn: bool = index < banked
-		if held and not sewn:
+		if not sewn:
 			center += Vector2(sin(age * 9.0 + index), cos(age * 7.0 + index * 2.0)) * 1.6
-		var button_color: Color = Color("e7c785") if held else colors[1].lightened(0.38)
-		var shimmer: float = sin(age * 2.8 + index * 0.7) * 0.7 if held else 0.0
-		if sewn:
-			shimmer += sin(pulse * PI) * 5.0
-		draw_circle(center + Vector2(2, 3), 17.0, Color("3e3533", 0.28))
-		draw_circle(center, 16.0 + shimmer, Color("493b36"))
-		draw_circle(center, 13.0 + shimmer, button_color)
-		for hole: int in range(4):
-			var offset: Vector2 = Vector2(-4 if hole % 2 == 0 else 4, -4 if hole < 2 else 4)
-			draw_circle(center + offset, 2.2, Color("58443c"))
-		if sewn:
-			draw_line(center + Vector2(-4, -4), center + Vector2(4, 4), Color("f8e9c9"), 1.5, true)
-			draw_line(center + Vector2(4, -4), center + Vector2(-4, 4), Color("f8e9c9"), 1.5, true)
+		var wide: float = BUTTON + (sin(pulse * PI) * 10.0 if sewn else 0.0)
+		var cell: float = wide * StitchfallWorldView.BUTTON_CELL.size.x / 200.0
+		draw_circle(center + Vector2(0, 1.5), wide * 0.5 + 2.5, INK, true, -1.0, true)
+		draw_texture_rect_region(StitchfallWorldView.BUTTONS, Rect2(center - Vector2.ONE * cell * 0.5, Vector2.ONE * cell), StitchfallWorldView.BUTTON_CELL, button_colour.lightened(0.1))
+
+
+func _draw_ring(center: Vector2, thread: Color) -> void:
+	for dash: int in range(10):
+		var from: float = float(dash) * TAU / 10.0
+		draw_arc(center, BUTTON * 0.44, from, from + TAU / 17.0, 6, thread, 2.5, true)

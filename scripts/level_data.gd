@@ -67,10 +67,12 @@ static func chapter_badge(chapter: int) -> Texture2D:
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
-# A room, with its chapter's id as "art": which painting and felt it is drawn with (world_view.gd).
+# A room, with its chapter's id as "art" and its place in the chapter as "number", which together choose the
+# painting, the felt and the light it is drawn with (world_view.gd).
 static func get_level(index: int) -> Dictionary:
 	var room: Dictionary = chapter_script(chapter_ids[index / CHAPTER_ROOMS]).build(index % CHAPTER_ROOMS)
 	room["art"] = chapter_ids[index / CHAPTER_ROOMS]
+	room["number"] = index % CHAPTER_ROOMS
 	return room
 
 
