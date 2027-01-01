@@ -17,11 +17,11 @@ const HUD = {
   // column and ABOUT ends it, and FULLSCREEN is the small card under the left one.
   settings: { back: [338, 120, 104, 104], help: [990, 262, 580, 128], fullscreen: [350, 860, 360, 96], about: [990, 688, 580, 128] },
   // _build_about: Back, which leads to Settings.
-  about: { back: [1510, 138, 112, 105] },
+  about: { back: [1500, 166, 112, 112] },
   // _build_levels: Next at the card's right edge, and the chapter's fifth room patch.
-  levels: { next: [1730, 410, 112, 112], fifthRoom: [1430, 296, 276, 360] },
-  // _build_pause: HOME, right of RESUME.
-  pause: { home: [1120, 500, 230, 255] },
+  levels: { next: [1712, 450, 112, 112], fifthRoom: [1430, 322, 276, 400] },
+  // HOME, right of RETRY. _stack_pause works out its y from the rows above it: this is the page with no skip offered.
+  pause: { home: [970, 654, 310, 112] },
 };
 
 // The home painting's size and its painted pocket (HOME_SCENE, HOME_POCKET), and the menu sized to and centred in
