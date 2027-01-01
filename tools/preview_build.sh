@@ -32,7 +32,9 @@ apk = re.sub(r"(?m)^(plugins/|firebase/|play_)\S*=true$", lambda m: m.group(0).r
 open("export_presets.cfg", "w").write(head + apk)
 project = open("project.godot").read()
 project = re.sub(r"(?ms)^\[editor_plugins\].*?(?=^\[)", "", project)
-project = project.replace("[autoload]\n", '[autoload]\n\nSlow="*res://preview_slow.gd"', 1)
+# The game has no autoloads of its own, so the section is added here.
+assert "[autoload]" not in project
+project += '\n[autoload]\n\nSlow="*res://preview_slow.gd"\n'
 open("project.godot", "w").write(project)
 PY
 cp tools/preview_slow.gd preview_slow.gd

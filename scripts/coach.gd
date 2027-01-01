@@ -26,7 +26,7 @@ const STEPS: Array[Dictionary] = [
 	{"id": "jump", "touch": "Swipe up to jump", "keys": "Press W or Space to jump", "gesture": "jump"},
 	{"id": "turn", "touch": "Tap to turn the room", "keys": "Press Shift to turn the room", "gesture": "shift"},
 	{"id": "floor", "touch": "Tap until you're back on the floor", "keys": "Shift until you're back on the floor", "gesture": "shift"},
-	{"id": "goal", "touch": "Gather the buttons, then slip out through the zipper", "keys": "Gather the buttons, then slip out through the zipper", "gesture": ""},
+	{"id": "goal", "touch": "Buttons first, then the zipper", "keys": "Buttons first, then the zipper", "gesture": ""},
 ]
 const PRAISE: PackedStringArray = ["Nice.", "Up you go.", "The whole room turns.", "Back on your feet."]
 

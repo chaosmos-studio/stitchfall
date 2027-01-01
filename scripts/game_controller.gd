@@ -984,6 +984,8 @@ func _set_running(running: bool) -> void:
 # The zipper takes the runner: the room is sewn, scored and saved, and the clear card waits for Next.
 func _clear_room() -> void:
 	_set_running(false)
+	# A finger still down lets go, so its thread does not stay beside the card.
+	_release_held_controls()
 	cleared = true
 	progress.play_time += room_time
 	var par: float = level["par"]

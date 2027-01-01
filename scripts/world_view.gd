@@ -2,20 +2,20 @@ class_name StitchfallWorldView
 extends Node2D
 
 const FELT: Texture2D = preload("res://assets/art/felt_tile.png")
-# Each chapter's painting, by chapter id. The first six are sewing-room scenes, the rest are worlds.
-const BACKDROPS: Dictionary[String, Texture2D] = {
-	"linen": preload("res://assets/art/backdrops/linen.webp"),
-	"pins": preload("res://assets/art/backdrops/pins.webp"),
-	"unpinned": preload("res://assets/art/backdrops/unpinned.webp"),
-	"seams": preload("res://assets/art/backdrops/seams.webp"),
-	"moths": preload("res://assets/art/backdrops/moths.webp"),
-	"patch": preload("res://assets/art/backdrops/patch.webp"),
-	"water": preload("res://assets/art/cloth_water.webp"),
-	"dunes": preload("res://assets/art/cloth_dunes.webp"),
-	"canopy": preload("res://assets/art/cloth_forest.webp"),
-	"night": preload("res://assets/art/cloth_night.webp"),
-	"rain": preload("res://assets/art/cloth_rain.webp"),
-	"frost": preload("res://assets/art/cloth_frost.webp"),
+# Each chapter's painting, by chapter id, loaded as its chapter opens: one takes about 6 MB of memory. The first six are sewing-room scenes, the rest are worlds.
+const BACKDROPS: Dictionary[String, String] = {
+	"linen": "res://assets/art/backdrops/linen.webp",
+	"pins": "res://assets/art/backdrops/pins.webp",
+	"unpinned": "res://assets/art/backdrops/unpinned.webp",
+	"seams": "res://assets/art/backdrops/seams.webp",
+	"moths": "res://assets/art/backdrops/moths.webp",
+	"patch": "res://assets/art/backdrops/patch.webp",
+	"water": "res://assets/art/cloth_water.webp",
+	"dunes": "res://assets/art/cloth_dunes.webp",
+	"canopy": "res://assets/art/cloth_forest.webp",
+	"night": "res://assets/art/cloth_night.webp",
+	"rain": "res://assets/art/cloth_rain.webp",
+	"frost": "res://assets/art/cloth_frost.webp",
 }
 # A wardrobe fabric (its backdrop number in looks.gd) dresses the sewing-room chapters as one of the worlds.
 const FABRIC_ART: Dictionary[int, String] = {4: "water", 5: "dunes", 6: "canopy", 7: "night", 8: "rain", 9: "frost"}
@@ -116,6 +116,10 @@ var confetti: Array[Dictionary] = []
 # The wardrobe's button colour and room fabric. A fabric of -1 keeps each room's own cloth.
 var button_colour: Color = Color("e4c77f")
 var fabric_backdrop: int = -1
+# The painting in use, its id, and the id of the one loading in the background.
+var painted: Texture2D
+var painted_id: String = ""
+var coming_id: String = ""
 # What the camera shows of the world when the room is fitted, which the painting covers.
 var view: Rect2 = Rect2(0, 0, 1920, 1080)
 # Bits of felt fluff kicked up by a landing, and the runner, whom the surprise bubble follows.
@@ -256,10 +260,29 @@ func art_id() -> String:
 	return chapter
 
 
+# The painting behind the room. A chapter's last room asks for the next chapter's in the background, so it is ready
+# by the time Next is pressed.
+func _painting() -> Texture2D:
+	var id: String = art_id() if BACKDROPS.has(art_id()) else "linen"
+	if id != painted_id:
+		painted_id = id
+		if id == coming_id:
+			painted = ResourceLoader.load_threaded_get(BACKDROPS[id]) as Texture2D
+			coming_id = ""
+		else:
+			painted = load(BACKDROPS[id]) as Texture2D
+	var ids: Array[String] = BACKDROPS.keys()
+	var next: int = ids.find(String(level.get("art", "linen"))) + 1
+	if coming_id.is_empty() and int(level.get("number", 0)) == StitchfallLevels.CHAPTER_ROOMS - 1 and next < ids.size():
+		if ids[next] != painted_id and ResourceLoader.load_threaded_request(BACKDROPS[ids[next]]) == OK:
+			coming_id = ids[next]
+	return painted
+
+
 # The painting covers what the camera shows, cropped more from its sky than its ground, so the whole picture is
 # seen at its own sharpness instead of a magnified slice of its middle.
 func _draw_backdrop() -> void:
-	var painting: Texture2D = BACKDROPS.get(art_id(), BACKDROPS["linen"])
+	var painting: Texture2D = _painting()
 	var art: Vector2 = painting.get_size()
 	var cover: float = maxf(view.size.x / art.x, view.size.y / art.y)
 	var drawn: Vector2 = art * cover

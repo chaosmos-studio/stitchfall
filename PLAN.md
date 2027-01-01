@@ -172,6 +172,7 @@ A look at every room and page at phone size, and every room played by scripted p
 - Each chapter's five rooms run from morning light to dusk (`LIGHTS` in `scripts/world_view.gd`), and every second room mirrors its painting, so neighbours never look the same.
 - Whatever can hurt or help is edged against its painting: needles in dark thread with bright steel, buttons on a cream halo, unlit seams in two-tone dashes, Night Quilt's ledges in pale felt.
 - Every page's cloth is a nine-patch (`_cloth_page`), so the border and its knots stay the same size. One terracotta button a page is the main thing to press, and the rest are linen.
+- Only the painting in use stays in memory, and the next chapter's loads during the chapter's last room, which saves about 70 MB.
 - No rule, route or save changed. Rooms with the least slack left: 15, 42, 52, 54, 59 and 60.
 
 ## Interaction pass, 5 November 2026

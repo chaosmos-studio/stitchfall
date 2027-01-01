@@ -706,7 +706,11 @@ func _test_play_games_pages() -> void:
 	game._on_begin()
 	game.room_time = 4.5
 	game.room_deaths = 2
+	var held: Dictionary = {"origin": Vector2(300, 300), "now": Vector2(420, 300), "mode": "move", "axis": 1.0}
+	game.touch_starts[0] = held
+	game.hud.swipe_thread.show_fingers([held])
 	game._clear_room()
+	_check("a finger still down leaves no thread beside the clear card", game.hud.swipe_thread.fingers.is_empty() and game.touch_starts.is_empty())
 	_check("a room sewn goes to Play Games with its stars, unravels and time", stand_in.events.size() == 1
 		and stand_in.events[0]["room"] == 2 and stand_in.events[0]["unravels"] == 2 and stand_in.heard.has("progressed"))
 	stand_in.heard.clear()

@@ -123,7 +123,7 @@ const PAUSE_WIDE: float = 640.0
 var root: Control
 var meter: ButtonMeter
 var pause_button: StitchedButton
-var intro_name: Label
+var intro_name: StitchfallRoomName
 var panel: ColorRect
 var fabric: TextureRect
 var home_page: Control
@@ -285,11 +285,9 @@ func _ready() -> void:
 	unravel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	unravel_tag.pivot_offset = Vector2(75, 29)
 	# The room's name as it opens, large and without a card, so nothing in the room is hidden behind it.
-	intro_name = _label(root, Vector2(0, 0), Vector2(1400, 130), 84, PAPER)
-	intro_name.add_theme_font_override("font", FONT_DISPLAY)
-	intro_name.add_theme_color_override("font_outline_color", INK)
-	intro_name.add_theme_constant_override("outline_size", 18)
-	intro_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	intro_name = StitchfallRoomName.new()
+	intro_name.size = Vector2(1400, 130)
+	root.add_child(intro_name)
 	intro_name.pivot_offset = intro_name.size * 0.5
 	flash_rect = ColorRect.new()
 	flash_rect.color = Color("fff3e0", 0.0)
@@ -420,7 +418,7 @@ func _layout_play() -> void:
 	unravel_tag.pivot_offset = unravel_tag.size * 0.5
 	unravel_label.size = Vector2(unravel_tag.size.x - 20.0, 52)
 	# Over the room's empty top, under the room's name as it comes and goes.
-	coach.position = Vector2((view.x - coach.size.x) * 0.5, play_reserve.y + 96.0)
+	coach.position = Vector2((view.x - coach.size.x) * 0.5, play_reserve.y + 230.0)
 	if play_reserve != before:
 		play_frame_changed.emit()
 
@@ -1056,7 +1054,10 @@ func _build_clear() -> void:
 	clear_stars.position = Vector2(440, 300)
 	clear_stars.size = Vector2(760, 220)
 	clear_card.add_child(clear_stars)
-	clear_time = _label(clear_card, Vector2(440, 516), Vector2(760, 50), 36, INK)
+	clear_time = _label(clear_card, Vector2(440, 510), Vector2(760, 58), 42, INK)
+	# Thickened, so the decimal point is easy to see.
+	clear_time.add_theme_color_override("font_outline_color", INK)
+	clear_time.add_theme_constant_override("outline_size", 5)
 	clear_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clear_quip = _label(clear_card, Vector2(440, 564), Vector2(760, 46), 30, Color(INK, 0.85))
 	clear_quip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
