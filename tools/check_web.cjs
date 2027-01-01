@@ -218,6 +218,8 @@ async function main() {
     await page.screenshot({ path: path.join(results, 'run.png') });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     if (shifts.length) throw new Error(`A movement gesture turned gravity: ${shifts.join(', ')}`);
+    // On a slow machine the run can reach the needles, and a tap does nothing until the runner is back (0.68 s).
+    await page.waitForTimeout(2000);
     marker = printed(page, 'STITCHFALL_SHIFT');
     await page.touchscreen.tap(680, 260);
     await marker;
