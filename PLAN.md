@@ -165,6 +165,15 @@ The campaign is twelve chapters of five rooms, each built and proved by its rout
 The 50 older wide rooms are gone, and with them the parts only they used: moving hems, cutters, chains, pulley weights, springs, timed seams, bloom pads, mint buttons and thorn strips.
 Keep the campaign count private.
 
+## Clarity pass, 1 January 2027
+
+A look at every room and page at phone size, and every room played by scripted players, for people who meet the game cold.
+- Nothing covers the room: its name shows large for about a second with no card behind it, and then sits on the ceiling beam as the room's number and name, the same way Levels and the pause page write it.
+- Each chapter's five rooms run from morning light to dusk (`LIGHTS` in `scripts/world_view.gd`), and every second room mirrors its painting, so neighbours never look the same.
+- Whatever can hurt or help is edged against its painting: needles in dark thread with bright steel, buttons on a cream halo, unlit seams in two-tone dashes, Night Quilt's ledges in pale felt.
+- Every page's cloth is a nine-patch (`_cloth_page`), so the border and its knots stay the same size. One terracotta button a page is the main thing to press, and the rest are linen.
+- No rule, route or save changed. Rooms with the least slack left: 15, 42, 52, 54, 59 and 60.
+
 ## Interaction pass, 5 November 2026
 
 The first room teaches the controls by having the player do them (`scripts/coach.gd`): one sewn card at a time asks for a run, a jump, a turn of the room and the turns back to the floor, each with its gesture moving (or its keys on a computer), and only moves on when the runner has done it. The room's clock stands still while it teaches. It shows once (`coached` in the progress file, true for anyone who had stars before it existed), and How to play's Practice runs it again.

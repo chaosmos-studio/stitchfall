@@ -7,6 +7,15 @@ one line, at most 500 characters in all. The release workflow turns it into the 
 bumps the patch.
 -->
 
+## 1.4.0
+
+- Fairer needles: brushing the last one no longer unravels you.
+- Two quick taps now turn the room twice, every time.
+- More room to breathe in the tightest spots.
+- Needles, buttons, seams and ledges are easier to see.
+- The light moves from morning to dusk through each chapter.
+- Tidier pages and a bigger Resume and Next.
+
 ## 1.3.1
 
 - Better privacy: the game's anonymous play stats stay off across Europe, now judged by your phone's time zone.
